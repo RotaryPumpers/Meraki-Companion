@@ -17,6 +17,9 @@
 
 [Download Beta 5.4 (build 115)](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.4). Open **START-HERE.md** in the kit. Build 115 includes the signed Android app, Mac setup, Secure Link, the removal tool and source.
 
+**Installed Companion?** Let us know how it went in the [Meraki Companion forum](https://rotarypumpers.com/forums/meraki-companion/):
+your machine, your phone, and anything that didn't work. It helps us know who's using it and what to fix next.
+
 **Updating from Beta 5.3?** Install the new APK over the old one; no Mac setup needed. Your shots, recipes and pairing are kept. Companion and Meraki+ cannot run at the same time yet.
 
 ### Compatibility
