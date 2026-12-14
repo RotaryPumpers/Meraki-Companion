@@ -25,6 +25,28 @@ final class BeanconquerorController {
         this.allowed = allowed;
     }
 
+    void settings() {
+        android.content.Context context = LightDialogs.context(activity);
+        LinearLayout fields = new LinearLayout(context);
+        fields.setOrientation(LinearLayout.VERTICAL);
+        int inset = Math.round(activity.getResources().getDisplayMetrics().density * 18);
+        fields.setPadding(inset, 0, inset, inset);
+        EditText grinder = nameField(context, fields, "Grinder in Beanconqueror",
+                activity.getPreferences(0).getString("bc_grinder_name", "Meraki integrated grinder"));
+        EditText method = nameField(context, fields, "Method in Beanconqueror",
+                activity.getPreferences(0).getString("bc_method_name", "Meraki espresso"));
+        android.app.AlertDialog dialog = LightDialogs.builder(activity).setTitle("Beanconqueror")
+                .setView(fields).setNegativeButton("Cancel", null).setPositiveButton("Save", null).create();
+        dialog.setOnShowListener(d -> dialog.getButton(-1).setOnClickListener(v -> {
+            String g = grinder.getText().toString().trim(), m = method.getText().toString().trim();
+            if (g.isEmpty()) { grinder.setError("Enter the grinder name"); return; }
+            if (m.isEmpty()) { method.setError("Enter the preparation method"); return; }
+            activity.getPreferences(0).edit().putString("bc_grinder_name", g).putString("bc_method_name", m).apply();
+            dialog.dismiss();
+        }));
+        dialog.show();
+    }
+
     void share(JSONObject shot, String version) {
         if (!allowed.getAsBoolean()) {
             message("Disconnect recording and finish machine updates before sending a shot");

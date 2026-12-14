@@ -108,6 +108,34 @@ public final class UpdateNotice {
   return !s.appRelease.isEmpty()&&!mine.isEmpty()&&compare(s.appRelease,mine)>0;
  }
 
+ public static String appStatus(Status status,String version,boolean subtitle){
+  String release=installedRelease(version);
+  if(status!=null && appUpdateAvailable(status,version)) return "Beta "+status.appRelease+" available";
+  String label=release.isEmpty()?version:"Beta "+release;
+  if(status==null || status.appRelease.isEmpty() || release.isEmpty())
+   return subtitle?label+" · update status unknown":"Update status unknown";
+  return subtitle?label+" · up to date":"Up to date";
+ }
+
+ public static String displayStatus(Status status,String machine,String version,boolean locallySupported){
+  String build=machine.isEmpty() && status!=null ? status.build : machine;
+  if(build.isEmpty())return "Meraki display version unknown";
+  String release=installedRelease(version);
+  String companion="Companion "+(release.isEmpty()?version:release);
+  String support;
+  if(status!=null && status.build.equals(build)){
+   switch(status.companionStatus){
+    case "supported": support="Works with "+companion;break;
+    case "testing": support="Being tested with "+companion;break;
+    case "not_supported": support="Unsupported by "+companion;break;
+    default: support="Compatibility not checked";
+   }
+  }else{
+   support=locallySupported?"Works with "+companion:"Compatibility not checked";
+  }
+  return "Meraki display "+build+" · "+support;
+ }
+
  /**
   * Decides the notices for this check.
   * machineBuild is the display version this phone last saw from the paired machine ("" if never connected).

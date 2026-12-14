@@ -10,6 +10,7 @@ import javax.net.ssl.*;
 /** Experimental TLS-only transport. Exact paired certificate pin; no trust-on-first-use. */
 public final class SecureRecorderTransport implements AutoCloseable {
  private volatile SSLSocket socket;
+ private Socket carrier;
  private boolean closed,started;
  private BufferedInputStream input;
  private final byte[] pin;
@@ -34,11 +35,14 @@ public final class SecureRecorderTransport implements AutoCloseable {
    }
   };
   SSLContext context=SSLContext.getInstance("TLS");context.init(null,new TrustManager[]{pinned},new SecureRandom());
-  SSLSocket s=(SSLSocket)context.getSocketFactory().createSocket();
-  synchronized(this){if(closed||started){s.close();throw new IOException("Secure connection cancelled or already used");}started=true;socket=s;}
+  Socket tcp=new Socket();
+  synchronized(this){if(closed||started){tcp.close();throw new IOException("Secure connection cancelled or already used");}started=true;carrier=tcp;}
   try{
-   s.setEnabledProtocols(new String[]{"TLSv1.2"}); // Android API26-compatible baseline, no plaintext fallback.
-   s.connect(new InetSocketAddress(privateAddress(host),port),5000);s.setTcpNoDelay(true);s.setSoTimeout(10000);s.startHandshake();
+   tcp.connect(new InetSocketAddress(privateAddress(host),port),5000);
+   tcp.setTcpNoDelay(true);
+   SSLSocket s=(SSLSocket)context.getSocketFactory().createSocket(tcp,host,port,true);
+   synchronized(this){if(closed){s.close();throw new IOException("Secure connection cancelled");}socket=s;}
+   s.setEnabledProtocols(new String[]{"TLSv1.2"});s.setSoTimeout(10000);s.startHandshake();
    s.getOutputStream().write(("RP/1 "+token+"\n").getBytes(StandardCharsets.US_ASCII));s.getOutputStream().flush();
    s.setSoTimeout(20000);input=new BufferedInputStream(s.getInputStream());
   }catch(Exception e){close();throw e;}
@@ -54,5 +58,14 @@ public final class SecureRecorderTransport implements AutoCloseable {
   if(sequence<0||current==null)throw new IOException("Invalid acknowledgement");
   current.getOutputStream().write(("ACK "+sequence+"\n").getBytes(StandardCharsets.US_ASCII));current.getOutputStream().flush();
  }
- public void close(){SSLSocket s; synchronized(this){closed=true;s=socket;socket=null;}AsyncSocketClose.close(s);}
+ public void close(){
+  Socket tcp;
+  SSLSocket tls;
+  synchronized(this){closed=true;tcp=carrier;carrier=null;tls=socket;socket=null;}
+  // Abort the carrier first so a blocked read or TLS close cannot keep streaming.
+  AsyncSocketClose.close(()->{
+   try{if(tcp!=null)tcp.close();}
+   finally{if(tls!=null)tls.close();}
+  });
+ }
 }

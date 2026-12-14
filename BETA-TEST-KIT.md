@@ -1,9 +1,12 @@
 # Meraki Companion Beta Test Kit
 
-**Current kit: Beta 5.3 (build 106)** — for Meraki display software **1.1.1-70**.
+The Meraki display has an open service port with no password. Put the machine on a separate guest or IoT Wi-Fi network if your router supports it.
 
-➡️ **Download:** [Meraki Companion Beta 5.3](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.70-beta.5.3)
-Download `RP-Meraki-Companion-Beta.5.3-Build.106.zip`, extract it, and open **START-HERE.md**.
+**Beta 5.4, build 115** for Meraki display 1.1.1-70.
+
+[Download build 115](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.4). Extract the kit ZIP and open **START-HERE.md**.
+
+**Updating from Beta 5.3?** Install the new APK over the old one; no Mac setup needed. Your shots, recipes and pairing are kept. Companion and Meraki+ cannot run at the same time yet.
 
 ## Who it's for
 - US 110 V Meraki with controller firmware **5.1.4** and display software **1.1.1-70**
@@ -33,7 +36,11 @@ If you installed with the 5.2 Owner Test kit, run this kit's Mac setup and choos
 - `phone/`
 - `validation/`
 
-Android 0.4.70 (version code 106).
+Android 0.4.71-beta.5.4 (version code 115).
+
+## Phone checks for build 115
+
+On Pixel, build 115 passed the owner’s screen checks at their font size and Visualizer sign-in. Full backup v2 was reviewed with real journal data, including machine periods and the Record animations setting. For support, choose **⋯ → Help & updates → Export logs for support**.
 
 ## Owner testing on 1.1.1-70 — December 2–3, 2026
 Tested on one US 110 V Meraki (MCU 5.1.4) and a Pixel 8 Pro.
@@ -48,10 +55,10 @@ Tested on one US 110 V Meraki (MCU 5.1.4) and a Pixel 8 Pro.
 - Two backflush programs started within 90 seconds of each other may be logged as one. Add one by hand in **Care → Backflush → Mark Done**.
 - The Mac launcher isn't notarized. The first time, macOS may block it; see START-HERE for how to open it.
 - Tested on one machine and one phone. Other voltages, firmware and phones are untested.
-- Machines still on display 1.1.1-69: Beta 5.2.1 won't install. Update the machine to 1.1.1-70 first.
+- Machines still on display 1.1.1-69: Beta 5.4 setup requires 1.1.1-70. Update the machine to 1.1.1-70 first.
 
 ## Older kits
-- **Beta 5.2:** withdrawn, it crashes on a fresh install. Use Beta 5.3.
+- **Beta 5.2:** withdrawn, it crashes on a fresh install. Use Beta 5.4.
 - **Beta 5.1 and earlier:** pulled or superseded, built for display 1.1.1-69 only.
 
 ## Credits

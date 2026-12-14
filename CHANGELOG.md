@@ -1,5 +1,40 @@
 # Meraki Companion changelog
 
+## Beta 5.4 · build 115
+
+Visualizer sign-in passed on Pixel. The machine payload is identical to public Beta 5.3.
+
+Full backup v2 always includes the machine period list and the on/off state of Record animations, including their defaults.
+
+## Beta 5.4 · build 114
+
+The Android build uses Java 21. Android backup and device transfer exclude Companion data. Use Full backup in Companion to move your journal, then pair again on the new phone. The Visualizer redirect URI and the build 112 machine payload are unchanged.
+
+## Beta 5.4 · build 113 (R12), December 14, 2026
+
+- Record keeps a readable chart after saving a shot. The saved weight, time and yield comparison appear in the Brew scale card. A short viewport can scroll.
+- The four controls in the recipe card change the next shot. Pre-infusion asks for confirmation. The restore waits for 30 idle seconds after brewing or steaming, with a reconnect fallback. A second shot shows when its override is still active.
+- The ⋯ menu groups connections, sharing, backups, help and advanced settings. Recording logs for support are under Help & updates. Manual Secure Link pairing is under Advanced.
+- Machine replacement keeps the journal, saves previous periods and restarts shot and grind counters with a 24-hour undo. Pairing a different machine offers the reset.
+- Machine health freezes the three curves at Ready, dates the saved trace and marks late connections. The graph uses a fixed 20–130 °C axis. Shot details show boiler temperature at start to one decimal.
+- Removing the tank during hot water or a shot marks the entry as interrupted. Flow fault history shows the time, elapsed pour and measured cup weight. Tank removal while idle stays out of the history.
+- Full backup v2 carries saved recipes and photos, favourites, bags, usage and previous machine periods, Care settings and histories, the saved heat-up and portable app and integration preferences. The importer also accepts v1. Pair again on a new phone.
+- Mac setup gives Remote Access guidance when the selected display refuses the maintenance connection. The machine payload matches build 112.
+
+### Earlier Beta 5.4 changes through build 112
+
+The No water flow alert includes tank and support guidance. Machine health shows the current E1 code. Shot history retains distinct nonzero E1 codes observed during a recording.
+
+Mac setup remembers verified machine addresses and offers manual entry after an empty search. A selected machine gets a 20-second identity check. Setup checks for a recording client before maintenance and pairing and rechecks after Return. Android Disconnect closes the underlying network socket.
+
+The Care card explains when the machine is already hot and saves the latest completed heat-up per machine, including its local date, time to Ready, and three temperature curves.
+
+Water in shows “partial (flow below meter range)” when the cup continues gaining weight during consecutive zero-meter brew samples. The heat-up graph scales its labeled temperature axis to observed values and distinguishes the three sensors by color and stroke.
+
+Added live brew boiler, group head and steam boiler readings, the heat-up graph, Boiler at start, an optional relative pump overlay, no-water-flow warnings and history, and steam and hot-water sessions.
+
+The brew temperature setting follows the stock display convention, r[11] ÷ 10 + 5 °C (830 displays as 88 °C). The measured brew boiler temperature uses r[41] ÷ 10 °C. The Meraki+ register map served as a cross-check for the temperature, pump and water readings.
+
 This history covers the Android app and the separate Mac setup package. Earlier entries are reconstructed milestones from archived release notes, test records, and source snapshots. Versions described as beta, owner test, or developer preview retain those statuses.
 
 ## Beta 5.3 · December 4, 2026

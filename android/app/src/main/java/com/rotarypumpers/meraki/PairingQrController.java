@@ -21,7 +21,7 @@ final class PairingQrController {
   if(confirmation!=null&&confirmation.isShowing())return;
   SecurePairing prior=null;try{SecureLinkCredentials c=new SecureLinkCredentials(a);if(c.configured())prior=c.load();}catch(Exception ignored){}
   String fallback=prior==null?a.getPreferences(0).getString("host",""):prior.host;
-  LinearLayout form=new LinearLayout(a);form.setOrientation(1);int pad=dp(20);form.setPadding(pad,dp(4),pad,dp(4));
+  LinearLayout form=new LinearLayout(a);form.setOrientation(LinearLayout.VERTICAL);int pad=dp(20);form.setPadding(pad,dp(4),pad,dp(4));
   TextView description=label("Confirm the Meraki address shown below. Pairing does not start brewing or grinding.");form.addView(description);
   EditText host=new EditText(a);host.setSingleLine(true);host.setHint("Meraki IP address");host.setContentDescription("Meraki IP address");host.setInputType(android.text.InputType.TYPE_CLASS_PHONE);host.setText(candidate.host==null?fallback:candidate.host);form.addView(host);
   if(candidate.host==null)form.addView(label("This older code does not contain an address. Enter the machine’s current home Wi-Fi address."));

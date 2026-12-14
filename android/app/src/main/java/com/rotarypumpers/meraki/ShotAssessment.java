@@ -29,9 +29,16 @@ final class ShotAssessment {
   if(rounded>hi)return String.format(Locale.US,timing?"%.1f s slow":"Yield %.1f g above",rounded-hi);
   return title+" on target";
  }
+ static String savedResult(JSONObject shot){
+  String prefix=com.rotarypumpers.meraki.core.ShotInsights.shortEvent(shot)?"Short event saved":"Saved";
+  JSONObject recipe=shot.optJSONObject("recipe");
+  String yield=recipe==null?"":metric(shot,recipe,"settled_yield_g","yield_g","yield_max_g","Yield","g",false);
+  if(yield.endsWith("above")||yield.endsWith("below"))yield=yield.substring(6)+" target";
+  return prefix+" · "+result(shot)+(yield.isEmpty()?"":" · "+yield);
+ }
  static String result(JSONObject shot){
   double y=shot.optDouble("settled_yield_g",Double.NaN),t=shot.optDouble("duration_estimate_s",Double.NaN);
-  return (Double.isFinite(y)?String.format(Locale.US,"%.1f g",y):"Yield unavailable")+" · "+(Double.isFinite(t)?String.format(Locale.US,"%.1f s",t):"Time unavailable");
+  return (shot.optBoolean("interrupted")?"Interrupted · ":"")+(Double.isFinite(y)?String.format(Locale.US,"%.1f g",y):"Yield unavailable")+" · "+(Double.isFinite(t)?String.format(Locale.US,"%.1f s",t):"Time unavailable");
  }
  static String difference(JSONObject shot,JSONObject reference){
   StringBuilder s=new StringBuilder();

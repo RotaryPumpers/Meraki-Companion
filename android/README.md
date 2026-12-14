@@ -1,6 +1,8 @@
-# Meraki Companion 0.4.70 Beta 5.3
+# Meraki Companion 0.4.71 Beta 5.4
 
-Open this directory in Android Studio to build the app. The bundled APK is version code 106 and uses the same release certificate as public Beta 5.2.
+Build 115 uses a local JDK 21. Set JAVA_HOME to that JDK and COMPANION_VISUALIZER_CLIENT_ID to the registered public client ID before running the Gradle build.
+
+Open this directory in Android Studio to build the app. The bundled APK is version code 115 and uses the same release certificate as public Beta 5.2.
 
 - Care logs an observed backflush when the phone's recording session ends early or the machine's cleaning signal settles.
 - Automatic entries count one program run across pump pulses that fall within the settling window.

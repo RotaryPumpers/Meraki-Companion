@@ -8,7 +8,7 @@ final class RecipeProgressDialog {
   if(owner.isFinishing()||owner.isDestroyed())return;
   if(dialog!=null){step.setText(message);return;}
   android.content.Context context=LightDialogs.context(owner);
-  LinearLayout panel=new LinearLayout(context);panel.setOrientation(1);int pad=Math.round(18*owner.getResources().getDisplayMetrics().density);panel.setPadding(pad,pad/2,pad,pad);
+  LinearLayout panel=new LinearLayout(context);panel.setOrientation(LinearLayout.VERTICAL);int pad=Math.round(18*owner.getResources().getDisplayMetrics().density);panel.setPadding(pad,pad/2,pad,pad);
   LinearLayout status=new LinearLayout(context);status.setGravity(Gravity.CENTER_VERTICAL);ProgressBar spinner=new ProgressBar(context);spinner.setIndeterminate(true);int size=Math.round(30*owner.getResources().getDisplayMetrics().density);status.addView(spinner,new LinearLayout.LayoutParams(size,size));
   step=new TextView(context);step.setTextSize(16);step.setText(message);step.setPadding(pad,0,0,0);status.addView(step,new LinearLayout.LayoutParams(0,-2,1));panel.addView(status);
   TextView hint=new TextView(context);hint.setTextSize(12);hint.setText("Keep Companion open while the machine updates.");hint.setPadding(0,pad,0,0);panel.addView(hint);

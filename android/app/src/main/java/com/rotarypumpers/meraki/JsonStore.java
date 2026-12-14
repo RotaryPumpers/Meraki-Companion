@@ -27,6 +27,10 @@ final class JsonStore {
     }
     static JSONObject shot(Recorder.Shot s)throws JSONException{
         Sample first=s.observedStart==null?s.samples.get(0):s.observedStart;JSONObject o=new JSONObject().put("sampling_gap_limit_s",s.gapLimit).put("start_utc",first.utc).put("complete",s.complete).put("finished",s.finished).put("capture_quality",s.gaps.isEmpty()?(s.complete?"complete":"incomplete"):"gapped").put("completion_reason",s.reason).put("source","Android foreground live observation").put("dose_target_g",first.registers[4]/10.0).put("yield_target_g",first.registers[23]/10.0).put("brew_target_c",first.registers[11]/10.0+5).put("grind_setting",first.registers[37]).put("pre_infusion",sample(first).getJSONObject("preferences")).put("start_bounds",new JSONArray(new double[]{s.startLo,s.startHi}));
+        o.put("machine_e1_codes",new JSONArray(s.e1Codes));
+        o.put("no_water_flow",s.flowFault);
+        if(s.tankInterrupted)o.put("interrupted",true).put("interruption_reason","tank_removed");
+        o.put("boiler_start_c", first.registers[41] / 10.0);
         if(s.grind!=null)o.put("grind_workflow",grind(s.grind));
         if(s.preTareSamples>0)o.put("auto_tare_wait_s",s.autoTareWait).put("pre_tare_samples_omitted",s.preTareSamples);
         JSONArray gaps=new JSONArray();for(double[] gap:s.gaps)gaps.put(new JSONObject().put("before_uptime",gap[0]).put("after_uptime",gap[1]).put("duration_s",gap[1]-gap[0]));o.put("sampling_gaps",gaps);

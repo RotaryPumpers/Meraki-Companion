@@ -15,6 +15,7 @@ public final class SecureArmStream {
     try{line=transport.readLine();}catch(EOFException e){if(!metadata)throw new SecureLinkSetupException();throw e;}
     JSONObject row=decoder.decode(line);
     if(row.getString("type").equals("metadata")){
+     if(isStockRecorder(row))sink.verifiedStockRecorder();
      sink.metadata(row);metadata=true;
     }else{
      Sample sample=decoder.sample(row);long received=System.nanoTime();
@@ -32,13 +33,25 @@ public final class SecureArmStream {
     static final java.util.Map<String,String> DISPLAY_BUILDS = java.util.Map.of(
         "df0c10a7c72a710ff5fb703c39e97a47e69f4fc2032e0fb6be54000784665473", "1.1.1-69",
         "434068e7deb042ec6d6b98d004ce83f8dc2a1a178c4df927335c662369346281", "1.1.1-70");
+    public static boolean recognizesBuild(String build){return DISPLAY_BUILDS.containsValue(build);}
     static boolean supportedDisplay(JSONObject row)throws Exception{
         String build=DISPLAY_BUILDS.get(row.getString("display_sha256"));
         // Recorders before 1.1.1-70 support send no display_build; newer ones must agree with the hash.
         return build!=null&&(!row.has("display_build")||build.equals(row.getString("display_build")));
     }
 
+    // Only the already validated native decoder may grant settings access.
+    // Option B envelopes and generic metadata callbacks never grant it.
+    static boolean isStockRecorder(JSONObject row)throws Exception{
+        return "metadata".equals(row.optString("type"))
+                && "rp-display-cache-v1".equals(row.optString("format"))
+                && "display_cache".equals(row.optString("source"))
+                && row.optInt("stream_protocol")==2 && row.has("display_sha256") && supportedDisplay(row);
+    }
+
     public interface Sink {
+        default void verifiedStockRecorder() {}
+
         void metadata(JSONObject metadata)throws Exception;
         void sample(Sample sample,JSONObject nativeRow)throws Exception;
         default void afterAcknowledged(Sample sample,JSONObject nativeRow)throws Exception {}

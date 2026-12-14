@@ -5,7 +5,7 @@ public final class Recorder {
     public enum State { WAITING, READY, TARING, RECORDING, SETTLING }
     public static final class Shot {
         public GrindWorkflow.Result grind;
-        public Sample observedStart;public double autoTareWait;public int preTareSamples;
+        public final Set<Integer> e1Codes=new LinkedHashSet<>();public boolean flowFault,tankInterrupted;public Sample observedStart;public double autoTareWait;public int preTareSamples;
         public double gapLimit=3.5;
         public final List<Sample> samples=new ArrayList<>();
         public final List<double[]> gaps=new ArrayList<>();
@@ -15,12 +15,13 @@ public final class Recorder {
     public interface Listener {void saved(Shot s);default void stopped(Shot s){} default void ground(GrindWorkflow.Result g){} default void startSkipped(String reason){} default void cleaning(boolean active,Sample at){}}
     private final GrindWorkflow workflow=new GrindWorkflow();
     private final double gapLimit;private final Listener listener;private Sample previous;private int idleCount;private double unchanged;private Shot shot;private boolean tarePending;
-    private Sample pendingStart;private double pendingLo;private int preTareSamples;private boolean cleaningActive;
+    private final Set<Integer> pendingE1=new LinkedHashSet<>();
+    private boolean pendingFault;private Sample pendingStart;private double pendingLo;private int preTareSamples;private boolean cleaningActive;
     public static final double AUTO_TARE_LIMIT_S=1.5;
     public double startTime(){return shot==null?Double.NaN:(shot.startLo+shot.startHi)/2;}
     public double grindElapsed(){return workflow.elapsed();}
     private void skipStart(String reason){pendingStart=null;preTareSamples=0;state=State.WAITING;idleCount=0;listener.startSkipped(reason);}
-    private void begin(Sample first,Sample start,double lo,int omitted){shot=new Shot();shot.observedStart=start;shot.autoTareWait=first.uptime-start.uptime;shot.preTareSamples=omitted;shot.gapLimit=gapLimit;shot.grind=workflow.peek(start.uptime);shot.startLo=lo;shot.startHi=start.uptime;shot.samples.add(first);tarePending=first.weight< -1;pendingStart=null;preTareSamples=0;state=State.RECORDING;}
+    private void begin(Sample first,Sample start,double lo,int omitted){shot=new Shot();if(pendingStart!=null)shot.e1Codes.addAll(pendingE1);if(first.registers[34]!=0)shot.e1Codes.add(first.registers[34]);shot.flowFault=start.noWaterFlow()||first.noWaterFlow()||(pendingStart!=null&&pendingFault);shot.observedStart=start;shot.autoTareWait=first.uptime-start.uptime;shot.preTareSamples=omitted;shot.gapLimit=gapLimit;shot.grind=workflow.peek(start.uptime);shot.startLo=lo;shot.startHi=start.uptime;shot.samples.add(first);tarePending=first.weight< -1;pendingStart=null;preTareSamples=0;state=State.RECORDING;}
     public State state=State.WAITING;
     public Recorder(Listener listener){this(listener,3.5);}
     public Recorder(Listener listener,double gapLimit){if(!Double.isFinite(gapLimit)||gapLimit<=0)throw new IllegalArgumentException("Invalid gap limit");this.listener=listener;this.gapLimit=gapLimit;}
@@ -36,6 +37,7 @@ public final class Recorder {
                 else{idleCount=0;state=State.WAITING;}
             }
             unchanged=Arrays.equals(x.registers,previous.registers)?unchanged+dt:0;if(unchanged>=10)throw new IllegalArgumentException("Telemetry freshness uncertain");}
+        if(shot!=null && x.registers[34]!=0)shot.e1Codes.add(x.registers[34]);
         boolean cleaning=CleaningState.active(x.registers);
         if(cleaning!=cleaningActive){
             cleaningActive=cleaning;
@@ -55,7 +57,11 @@ public final class Recorder {
         GrindWorkflow.Result ground=workflow.accept(x);if(ground!=null)listener.ground(ground);
         // The display can publish Brew On one sample before its automatic tare.
         // Keep the start edge, but never put a pre-tare cup weight in a shot curve.
+        if(shot!=null && !shot.stopped && previous!=null && (previous.registers[36]&0x8000)==0 && (x.registers[36]&0x8000)!=0)shot.tankInterrupted=true;
+        if(shot!=null && !shot.stopped && x.noWaterFlow())shot.flowFault=true;
         if(pendingStart!=null){
+            if(x.registers[34]!=0)pendingE1.add(x.registers[34]);
+            pendingFault|=x.noWaterFlow();
             if(previous==null||x.uptime-previous.uptime>gapLimit){skipStart("Brew not recorded: data gap while waiting for automatic tare");}
             else if(!x.active){skipStart("Brew not recorded: stopped before automatic tare settled");}
             else if(x.uptime-pendingStart.uptime>AUTO_TARE_LIMIT_S){skipStart("Brew not recorded: automatic tare did not settle within 1.5 seconds");}
@@ -66,7 +72,7 @@ public final class Recorder {
         }
         if(shot==null){
             if(x.idle()){if(++idleCount>=3)state=State.READY;}else if(!x.active){idleCount=0;state=State.WAITING;}
-            if(x.active){if(state==State.READY&&previous!=null&&!previous.active){if(x.weight< -2||x.weight>500)throw new IllegalArgumentException("Invalid scale reading at brew start");if(x.weight>5){pendingStart=x;pendingLo=previous.uptime;preTareSamples=1;state=State.TARING;}else begin(x,x,previous.uptime,0);}else{idleCount=0;state=State.WAITING;}}
+            if(x.active){if(state==State.READY&&previous!=null&&!previous.active){if(x.weight< -2||x.weight>500)throw new IllegalArgumentException("Invalid scale reading at brew start");if(x.weight>5){pendingE1.clear();if(x.registers[34]!=0)pendingE1.add(x.registers[34]);pendingFault=x.noWaterFlow();pendingStart=x;pendingLo=previous.uptime;preTareSamples=1;state=State.TARING;}else begin(x,x,previous.uptime,0);}else{idleCount=0;state=State.WAITING;}}
         }else{
             Sample last=shot.samples.get(shot.samples.size()-1);
             // Preserve the observed start edge while allowing a short, bounded negative tare.

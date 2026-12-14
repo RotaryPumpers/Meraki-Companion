@@ -9,11 +9,15 @@ android {
     buildFeatures { buildConfig true }
     namespace 'com.rotarypumpers.meraki'
     compileSdk 35
-    defaultConfig { applicationId 'com.rotarypumpers.meraki'; minSdk 26; targetSdk 35; versionCode 106; versionName '0.4.70-beta.5.3'; manifestPlaceholders = [appLabel: 'Meraki Companion'] }
+    defaultConfig { applicationId 'com.rotarypumpers.meraki'; minSdk 26; targetSdk 35; versionCode 115; versionName '0.4.71-beta.5.4'; manifestPlaceholders = [appLabel: 'Meraki Companion'] }
     defaultConfig {
         buildConfigField 'String', 'VISUALIZER_CLIENT_ID', '"' + visualizerClientId + '"'
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 
-dependencies { implementation "com.journeyapps:zxing-android-embedded:4.3.0" }
+dependencies {
+    implementation "com.journeyapps:zxing-android-embedded:4.3.0"
+    testImplementation "junit:junit:4.13.2"
+    testImplementation "org.json:json:20240303"
+}

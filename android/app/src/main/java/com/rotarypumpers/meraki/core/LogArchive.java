@@ -25,7 +25,13 @@ public final class LogArchive {
             byte[] buffer=new byte[16384];
             for(File file:selected){
                 zip.putNextEntry(new ZipEntry(file.getName()));
-                try(InputStream in=new FileInputStream(file)){int n;while((n=in.read(buffer))!=-1)zip.write(buffer,0,n);}
+                if(file.getName().equals("maintenance-v1.json")){
+                    try{
+                        org.json.JSONObject data=new org.json.JSONObject(new String(Files.readAllBytes(file.toPath()),java.nio.charset.StandardCharsets.UTF_8));
+                        data.remove("flow_fault_machine");
+                        zip.write(data.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    }catch(org.json.JSONException e){throw new IOException("Unreadable maintenance history",e);}
+                }else try(InputStream in=new FileInputStream(file)){int n;while((n=in.read(buffer))!=-1)zip.write(buffer,0,n);}
                 zip.closeEntry();
             }
         }

@@ -2,8 +2,6 @@ package com.rotarypumpers.meraki;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.DatePickerDialog;
-import android.app.TimePickerDialog;
 import android.content.DialogInterface;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -53,7 +51,7 @@ final class MaintenancePage {
         try {
             JSONArray events=store.events();
             JSONObject ledger=new JSONObject().put("brews",new JSONObject());
-            try{ledger=usage.backup();}catch(Exception ignored){}
+            try{ledger.put("brews",usage.currentBrews());}catch(Exception ignored){}
             addTotals(body,events);
             addBackflush(body,events,ledger);
             addDescale(body,events);
@@ -88,6 +86,7 @@ final class MaintenancePage {
         LinearLayout box=card(body);heading(box,"Your tracked totals","Usage totals are from Companion records, not factory lifetime counters.");
         try{UsageTotals.Summary totals=usage.summary();
             box.addView(text(totals.shotCount+" shots · "+totals.grindCount+" measured grinds",15,CompanionPalette.TEXT));
+            for(String period:usage.previousMachines())box.addView(text(period,12,CompanionPalette.MUTED));
             box.addView(text(totals.groundWeight+" coffee ground",13,CompanionPalette.MUTED));
         }catch(Exception e){box.addView(text("Previously tracked shot/grind totals are unavailable.",13,CompanionPalette.MUTED));}
         int backflushes=0,cycles=0,descales=0;double liters=0;
@@ -135,9 +134,40 @@ final class MaintenancePage {
         buttons(box,button("Log water",()->logWater(profile),true),button("My water",()->editProfile(profile),false));
         box.addView(button("Water history",()->history("water"),false));
     }
+    private android.widget.TextView boilerReading;
+    private HeatGraph heatGraph;
+    private TextView heatMessage;
+    void boiler(com.rotarypumpers.meraki.core.Sample sample,HeatTrace trace){
+        if(boilerReading!=null) boilerReading.setText(sample==null?"Brew boiler · awaiting live reading":
+            String.format(Locale.US,"Brew boiler · %.1f °C\nGroup head · %.1f °C\nSteam boiler · %.1f °C",sample.registers[41]/10.0,sample.registers[42]/10.0,sample.registers[47]/10.0)+(sample.registers[34]==0?"":"\n"+MachineError.label(sample.registers[34])));
+        if(heatGraph==null)return;
+        boolean recorded=!trace.points.isEmpty();
+        if(recorded && trace.completedUtc!=null){
+            long seconds=Math.round(trace.elapsed());
+            String time=java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT)
+                    .format(java.util.Date.from(Instant.parse(trace.completedUtc)));
+            heatMessage.setText(String.format(Locale.getDefault(),"Last heat-up · %s · reached ready in %d min %d s",time,seconds/60,seconds%60));
+        }else if(recorded){
+            heatMessage.setText(trace.ready || trace.asleep?"Last heat-up · Ready was not observed":sample==null?"Heat-up · awaiting connection":"Heat-up · heating");
+        }else{
+            heatMessage.setText(trace.ready?"Already at temperature. The heat-up graph appears after the next power-on.":
+                    sample==null?"Waiting for a live temperature reading.":"Waiting for heating.");
+        }
+        heatGraph.trace=trace;
+        heatGraph.setVisibility(recorded?View.VISIBLE:View.GONE);
+        heatGraph.invalidate();
+    }
     private void addHealth(LinearLayout body){
-        LinearLayout box=card(body);heading(box,"Machine health","Automatic trends are not active yet.");
-        box.addView(text("Heat-up, hot-water flow and boiler-temperature readings will appear after their register meanings and units are confirmed from machine recordings. No pressure or temperature estimate is shown here.",12,CompanionPalette.MUTED));
+        LinearLayout box=card(body);
+        heading(box,"Machine health","");
+        boilerReading=text("",14,CompanionPalette.MUTED);
+        box.addView(boilerReading);
+        heatMessage=text("",14,CompanionPalette.MUTED);
+        box.addView(heatMessage);
+        heatGraph=new HeatGraph(activity);
+        box.addView(heatGraph,new LinearLayout.LayoutParams(-1,-2));
+        box.addView(button("Flow fault history",()->history("no_water_flow"),false));
+        buttons(box,button("Hot-water history",()->history("hot_water"),false),button("Steam history",()->history("steam"),false));
     }
     private static JSONObject latest(JSONArray events,String kind)throws Exception{
         JSONObject latest=null;Instant at=null;
@@ -190,7 +220,7 @@ final class MaintenancePage {
         for(int[] indexes:rows){LinearLayout row=new LinearLayout(activity);row.setGravity(Gravity.CENTER_VERTICAL);for(int j=0;j<indexes.length;j++){
             final int index=indexes[j];Button choice=button(labels[index],()->{if(Double.isFinite(values[index]))amount.setText(String.format(Locale.US,"%.3f",values[index]));else{amount.setText("");amount.requestFocus();}},false);
             choice.setTextSize(11);choice.setSingleLine(true);choice.setMinHeight(dp(38));choice.setMinimumHeight(dp(38));choice.setPadding(dp(3),dp(1),dp(3),dp(1));
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(40),1);if(j>0)lp.leftMargin=dp(5);row.addView(choice,lp);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(j>0)lp.leftMargin=dp(5);row.addView(choice,lp);
         }presets.addView(row);}
         form.addView(presets);
         LightDialogs.builder(activity).setTitle("Log water").setView(form).setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->{
@@ -201,9 +231,17 @@ final class MaintenancePage {
     private LinearLayout form(){LinearLayout f=new LinearLayout(activity);f.setOrientation(LinearLayout.VERTICAL);f.setPadding(dp(20),dp(8),dp(20),dp(8));return f;}
     private void pickDateTime(long[] value,Runnable changed){
         java.util.Calendar initial=java.util.Calendar.getInstance();initial.setTimeInMillis(value[0]);
-        new DatePickerDialog(activity,(view,year,month,day)->new TimePickerDialog(activity,(time,hour,minute)->{
-            java.util.Calendar chosen=java.util.Calendar.getInstance();chosen.set(year,month,day,hour,minute,0);chosen.set(java.util.Calendar.MILLISECOND,0);value[0]=chosen.getTimeInMillis();changed.run();
-        },initial.get(java.util.Calendar.HOUR_OF_DAY),initial.get(java.util.Calendar.MINUTE),false).show(),initial.get(java.util.Calendar.YEAR),initial.get(java.util.Calendar.MONTH),initial.get(java.util.Calendar.DAY_OF_MONTH)).show();
+        android.widget.DatePicker date=new android.widget.DatePicker(LightDialogs.context(activity));
+        date.updateDate(initial.get(java.util.Calendar.YEAR),initial.get(java.util.Calendar.MONTH),initial.get(java.util.Calendar.DAY_OF_MONTH));
+        LightDialogs.builder(activity).setTitle("Date").setView(date).setNegativeButton("Cancel",null).setPositiveButton("Next",(dialog,which)->{
+            android.widget.TimePicker time=new android.widget.TimePicker(LightDialogs.context(activity));
+            time.setIs24HourView(false);time.setHour(initial.get(java.util.Calendar.HOUR_OF_DAY));time.setMinute(initial.get(java.util.Calendar.MINUTE));
+            LightDialogs.builder(activity).setTitle("Time").setView(time).setNegativeButton("Cancel",null).setPositiveButton("Save",(done,button)->{
+                java.util.Calendar chosen=java.util.Calendar.getInstance();
+                chosen.set(date.getYear(),date.getMonth(),date.getDayOfMonth(),time.getHour(),time.getMinute(),0);
+                chosen.set(java.util.Calendar.MILLISECOND,0);value[0]=chosen.getTimeInMillis();changed.run();
+            }).show();
+        }).show();
     }
     private Spinner spinner(String selected){Spinner s=new Spinner(activity);ArrayAdapter<String> a=new ArrayAdapter<>(activity,android.R.layout.simple_spinner_item,WATER_LABELS);a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(a);s.setSelection(waterIndex(selected));return s;}
     private EditText input(String hint,String value,int type){EditText e=new EditText(activity);e.setSingleLine(true);e.setTextColor(CompanionPalette.TEXT);e.setHintTextColor(CompanionPalette.MUTED);e.setHint(hint);e.setInputType(type);if(value!=null&&!value.isEmpty())e.setText(value);return e;}
@@ -213,7 +251,7 @@ final class MaintenancePage {
     private void history(String kind){
         try{
             JSONArray events=store.events();List<JSONObject> selected=new ArrayList<>();
-            for(int i=0;i<events.length();i++){JSONObject e=events.getJSONObject(i);if(kind==null||kind.equals(e.optString("kind")))selected.add(e);}
+            for(int i=0;i<events.length();i++){JSONObject e=events.getJSONObject(i);if(kind==null||kind.equals(e.optString("kind"))||("no_water_flow".equals(kind)&&"tank_removed".equals(e.optString("kind"))))selected.add(e);}
             selected.sort((a,b)->b.optString("utc").compareTo(a.optString("utc")));
             if(selected.isEmpty()){LightDialogs.builder(activity).setTitle("Maintenance history").setMessage("No records yet.").setPositiveButton("Close",null).show();return;}
             String[] labels=new String[selected.size()];for(int i=0;i<selected.size();i++)labels[i]=eventLabel(selected.get(i));
@@ -223,6 +261,9 @@ final class MaintenancePage {
     private static String eventLabel(JSONObject e){
         String at=formatDate(e.optString("utc"));String kind=e.optString("kind");
         if(kind.equals("backflush"))return "Backflush · "+e.optInt("cycles")+" cycles\n"+at;
+        if(kind.equals("tank_removed"))return "Tank removed · "+("shot".equals(e.optString("activity"))?"shot stopped":"hot water stopped by the machine")+String.format(Locale.US," · %.1f s · %.1f g · ",e.optDouble("duration_s"),e.optDouble("amount_g"))+at;
+        if(kind.equals("no_water_flow"))return "No water flow · "+at;
+        if(kind.equals("steam")||kind.equals("hot_water"))return (kind.equals("steam")?"Steam":e.optBoolean("interrupted")?"Hot water · interrupted":"Hot water")+" · "+Math.round(e.optDouble("duration_s"))+" s"+(kind.equals("steam")?"":" · "+Math.round(e.optDouble("ml"))+" ml")+" · "+at;
         if(kind.equals("descale"))return "Descale · manually logged\n"+at;
         if(kind.equals("water"))return "Water · "+String.format(Locale.US,"%.2f L",e.optDouble("amount_l"))+" · "+waterLabel(e.optString("water"))+(e.optString("product").isEmpty()?"":" · "+e.optString("product"))+"\n"+at;
         return "Tank refill · "+at;

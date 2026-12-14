@@ -16,5 +16,6 @@ public final class Sample {
         weight=(r[39]>=32768?r[39]-65536:r[39])/10.0;p1=r[51]/10.0;
     }
     public static long u32(int[] p,int i){return (long)p[i]+((long)p[i+1]<<8)+((long)p[i+2]<<16)+((long)p[i+3]<<24);}
+    public boolean noWaterFlow(){return (registers[35] & 0x8000)!=0;}
     public boolean idle(){return !active&&!drive&&registers[16]==0&&registers[52]==0;}
 }

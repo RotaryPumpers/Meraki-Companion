@@ -1,5 +1,6 @@
 <resources>
-    <style name="AppTheme" parent="CompanionAppThemeBase" />
+    <style name="AppTheme" parent="CompanionPlatformTheme" />
+    <style name="CompanionPlatformTheme" parent="CompanionAppThemeBase" />
     <style name="CompanionAppThemeBase" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">@font/space_grotesk</item>
         <item name="android:colorAccent">#2E7A52</item>
@@ -8,7 +9,6 @@
         <item name="android:colorControlActivated">#2E7A52</item>
         <item name="android:colorControlHighlight">#332E7A52</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
         <item name="android:navigationBarColor">#F6F8F6</item>
         <item name="android:statusBarColor">#F6F8F6</item>
         <item name="android:windowBackground">#F6F8F6</item>

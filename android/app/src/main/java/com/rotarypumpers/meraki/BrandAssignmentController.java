@@ -50,7 +50,7 @@ final class BrandAssignmentController {
  }
  private void entry(YearMonth month,Set<String> ids,Runnable done){
   if(!ready())return;
-  Context context=LightDialogs.context(owner);LinearLayout form=new LinearLayout(context);form.setOrientation(1);int pad=Math.round(18*owner.getResources().getDisplayMetrics().density);form.setPadding(pad,pad/2,pad,pad/2);
+  Context context=LightDialogs.context(owner);LinearLayout form=new LinearLayout(context);form.setOrientation(LinearLayout.VERTICAL);int pad=Math.round(18*owner.getResources().getDisplayMetrics().density);form.setPadding(pad,pad/2,pad,pad/2);
   TextView scope=new TextView(context);scope.setText(month!=null?month.format(DateTimeFormatter.ofPattern("MMMM yyyy")):ids.size()+" selected shot"+(ids.size()==1?"":"s"));form.addView(scope);
   EditText name=new EditText(context);name.setSingleLine(true);name.setHint("Brand / roaster");name.setContentDescription("Brand / roaster");name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});form.addView(name);
   if(ids!=null&&ids.size()==1){try{for(int i=0;i<journal.get().length();i++){JSONObject s=journal.get().getJSONObject(i);if(ids.contains(s.optString("start_utc"))){name.setText(usage.shotBrand(s));break;}}}catch(Exception ignored){}}

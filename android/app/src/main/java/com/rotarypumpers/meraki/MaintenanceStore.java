@@ -42,7 +42,7 @@ final class MaintenanceStore {
         } catch (Exception e) { failed = true; state = null; throw e; }
     }
 
-    private static void validate(JSONObject value) throws Exception {
+    static void validate(JSONObject value) throws Exception {
         if (value.getInt("version") != 1) throw new IOException("Unsupported maintenance data version");
         JSONArray events = value.getJSONArray("events");
         if (events.length() > 100000) throw new IOException("Maintenance history is too large");
@@ -52,7 +52,7 @@ final class MaintenanceStore {
             String id = event.getString("id"), kind = event.getString("kind");
             Instant.parse(event.getString("utc"));
             if (!ids.add(id) || id.length() > 100) throw new IOException("Invalid maintenance event ID");
-            if (!kind.equals("backflush") && !kind.equals("descale") && !kind.equals("water") && !kind.equals("tank_refill"))
+            if (!kind.equals("backflush") && !kind.equals("descale") && !kind.equals("water") && !kind.equals("tank_refill") && !kind.equals("no_water_flow") && !kind.equals("tank_removed") && !kind.equals("steam") && !kind.equals("hot_water"))
                 throw new IOException("Unknown maintenance event type");
             if (event.optString("source", "manual").length() > 24) throw new IOException("Invalid event source");
             if (kind.equals("backflush")) {
@@ -97,6 +97,25 @@ final class MaintenanceStore {
         state = next;
     }
 
+    synchronized JSONObject portable() throws Exception {
+        load();
+        return new JSONObject(state,new String[]{"version","profile","reminders","events","health"});
+    }
+    synchronized void restorePortable(JSONObject incoming) throws Exception {
+        validate(incoming);
+        load();
+        JSONObject next=new JSONObject(state.toString());
+        for(String key:new String[]{"profile","reminders","health"})next.put(key,incoming.get(key));
+        JSONArray events=next.getJSONArray("events"), imported=incoming.getJSONArray("events");
+        Set<String> ids=new HashSet<>();
+        for(int i=0;i<events.length();i++)ids.add(events.getJSONObject(i).getString("id"));
+        for(int i=0;i<imported.length();i++){
+            JSONObject event=imported.getJSONObject(i);
+            if(ids.add(event.getString("id")))events.put(event);
+        }
+        save(next);
+    }
+
     synchronized JSONObject profile() throws Exception { load(); return new JSONObject(state.getJSONObject("profile").toString()); }
     synchronized JSONArray events() throws Exception { load(); return new JSONArray(state.getJSONArray("events").toString()); }
     synchronized JSONArray backup() throws Exception { load(); return new JSONArray(state.getJSONArray("events").toString()); }
@@ -124,6 +143,35 @@ final class MaintenanceStore {
     synchronized void logDetectedBackflush(int cycles) throws Exception {
         if (cycles < 1) throw new IOException("Missing backflush cycles");
         append(new JSONObject().put("kind", "backflush").put("source", "auto").put("cycles", cycles));
+    }
+
+    synchronized void observeFlowFault(com.rotarypumpers.meraki.core.Sample sample,String machine) throws Exception {
+        load();
+        boolean active=sample.noWaterFlow();
+        if(active==state.optBoolean("flow_fault_active") && (!active || machine.equals(state.optString("flow_fault_machine"))))return;
+        JSONObject next=new JSONObject(state.toString());
+        next.put("flow_fault_active",active).put("flow_fault_machine",machine);
+        if(active) next.getJSONArray("events").put(new JSONObject().put("id",java.util.UUID.randomUUID().toString())
+            .put("utc",sample.utc).put("kind","no_water_flow").put("source","auto"));
+        save(next);
+    }
+
+    synchronized void logSession(String kind,double duration,double volume,Instant at) throws Exception {
+        JSONObject event=new JSONObject().put("kind",kind).put("source","auto").put("duration_s",duration);
+        if(kind.equals("hot_water"))event.put("ml",volume);
+        append(event,at);
+    }
+
+    synchronized void finishPour(String kind,double duration,double volume,Instant start,JSONObject fault) throws Exception {
+        if(fault==null){if(!kind.equals("shot"))logSession(kind,duration,volume,start);return;}
+        load();
+        JSONObject next=new JSONObject(state.toString());
+        JSONArray events=next.getJSONArray("events");
+        if(kind.equals("hot_water"))events.put(new JSONObject().put("id",UUID.randomUUID().toString())
+            .put("utc",start.toString()).put("source","auto").put("kind",kind)
+            .put("duration_s",duration).put("ml",volume).put("interrupted",true));
+        events.put(fault);
+        save(next);
     }
 
     synchronized void markDescale() throws Exception {

@@ -5,7 +5,8 @@ final class UsageTotals {
  private final File file;private JSONObject state;private boolean failed;
  UsageTotals(File directory){file=new File(directory,"usage-totals-v1.json");}
  private void load()throws Exception{if(failed)throw new IOException("Usage totals unreadable; original retained");if(state!=null)return;try{state=file.exists()?new JSONObject(new String(Files.readAllBytes(file.toPath()),StandardCharsets.UTF_8)):new JSONObject().put("version",1).put("brews",new JSONObject()).put("grinds",new JSONObject());validate(state);validateCorrections(state);}catch(Exception e){failed=true;throw e;}}
- private static void validate(JSONObject s)throws Exception{if(s.getInt("version")!=1)throw new IOException("Unsupported totals version");for(String key:new String[]{"brews","grinds"}){JSONObject events=s.getJSONObject(key);java.util.Iterator<String> it=events.keys();while(it.hasNext()){String id=it.next();Instant.parse(id);double v=events.getDouble(id);if(!Double.isFinite(v)||v<(key.equals("grinds")?5:1)||v>(key.equals("grinds")?500:1))throw new IOException("Invalid usage entry");}}}
+ private static void validate(JSONObject s)throws Exception{MachinePeriods.validate(s);if(s.getInt("version")!=1)throw new IOException("Unsupported totals version");for(String key:new String[]{"brews","grinds"}){JSONObject events=s.getJSONObject(key);java.util.Iterator<String> it=events.keys();while(it.hasNext()){String id=it.next();Instant.parse(id);double v=events.getDouble(id);if(!Double.isFinite(v)||v<(key.equals("grinds")?5:1)||v>(key.equals("grinds")?500:1))throw new IOException("Invalid usage entry");}}}
+ static void validateBackup(JSONObject data)throws Exception{validate(data);validateCorrections(data);}
  private void save(JSONObject next)throws Exception{validate(next);validateCorrections(next);File temp=new File(file.getParentFile(),file.getName()+".tmp");try(FileOutputStream out=new FileOutputStream(temp)){out.write(next.toString().getBytes(StandardCharsets.UTF_8));out.getFD().sync();}Files.move(temp.toPath(),file.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);state=next;}
  private static void grindInto(JSONObject state,JSONObject g)throws Exception{if(g==null||g.optBoolean("demo"))return;double grams=g.optDouble("settled_dose_g",Double.NaN);String id=g.optString("start_utc");if(!Double.isFinite(grams)||grams<5||grams>500||id.isEmpty())return;Instant.parse(id);JSONObject events=state.getJSONObject("grinds");if(!events.has(id))events.put(id,grams);}
  private static String brand(JSONObject bag){
@@ -54,7 +55,7 @@ final class UsageTotals {
  synchronized JSONObject backup()throws Exception{load();return new JSONObject(state.toString());}
  synchronized void merge(JSONObject incoming)throws Exception{validate(incoming);validateCorrections(incoming);load();JSONObject n=new JSONObject(state.toString());for(String key:new String[]{"brews","grinds"}){JSONObject source=incoming.getJSONObject(key),dest=n.getJSONObject(key);java.util.Iterator<String> it=source.keys();while(it.hasNext()){String id=it.next();if(!dest.has(id))dest.put(id,source.get(id));
  JSONObject labels=incoming.optJSONObject(key+"_brands");
- if(labels!=null){String label=labels.optString(id,"").trim();if(label.length()<=80)attribute(n,key,id,label);}}}mergeCorrections(n,incoming);save(n);}
+ if(labels!=null){String label=labels.optString(id,"").trim();if(label.length()<=80)attribute(n,key,id,label);}}}mergeCorrections(n,incoming);MachinePeriods.merge(n,incoming);save(n);}
 
  /** Explicit corrections live in this atomic ledger, never rewrite recorded samples or bag dates. */
  private static Set<String> keys(JSONObject object){Set<String> out=new TreeSet<>();Iterator<String> it=object.keys();while(it.hasNext())out.add(it.next());return out;}
@@ -184,5 +185,13 @@ final class UsageTotals {
    return first;
   }
  }
- synchronized Summary summary()throws Exception{load();return new Summary(state.getJSONObject("brews"),state.getJSONObject("grinds"));}
+ synchronized Summary summary()throws Exception{load();return new Summary(MachinePeriods.events(state,"brews"),MachinePeriods.events(state,"grinds"));}
+ synchronized JSONObject currentBrews()throws Exception{load();return new JSONObject(MachinePeriods.events(state,"brews").toString());}
+ synchronized List<String> previousMachines()throws Exception{load();return MachinePeriods.labels(state);}
+ synchronized boolean canUndoReset()throws Exception{load();return MachinePeriods.canUndo(state,Instant.now());}
+ synchronized void changePeriod(boolean undo)throws Exception{
+  load();JSONObject next=new JSONObject(state.toString());
+  if(undo)MachinePeriods.undo(next,Instant.now());else MachinePeriods.reset(next,Instant.now());
+  save(next);
+ }
 }

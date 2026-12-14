@@ -1,5 +1,5 @@
 <resources>
-    <style name="AppTheme" parent="CompanionAppThemeBase">
+    <style name="AppTheme" parent="CompanionPlatformTheme">
         <item name="android:windowSplashScreenBackground">@color/icon_background</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_companion_splash</item>
     </style>

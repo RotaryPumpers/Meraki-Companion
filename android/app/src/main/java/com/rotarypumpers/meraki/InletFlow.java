@@ -39,17 +39,30 @@ final class InletFlow {
         double stop = ShotInsights.bound(shot, "stop_bounds");
         double limit = ShotInsights.gapLimit(shot);
         double previousTime = Double.NaN, previousRate = Double.NaN, volume = 0;
-        boolean covered = false, missing = false;
+        boolean covered = false, missing = false, belowRange = false;
+        double previousWeight = Double.NaN;
+        boolean previousZeroBrew = false;
         for (int i = 0; rows != null && i < rows.length(); i++) {
             JSONObject row = rows.optJSONObject(i);
-            if (row == null) { missing = true; continue; }
+            if (row == null) { missing = true; previousZeroBrew=false; continue; }
             double time = row.optDouble("uptime");
             if (!Double.isFinite(time) || !Double.isFinite(start) || time < start) continue;
+            JSONArray regs = row.optJSONArray("registers");
+            boolean brew = row.optInt("brew_active", regs != null && (regs.optInt(22)==1 || (regs.optInt(33)&0x1000)!=0) ? 1 : 0)==1;
+            double weight = row.optDouble("weight_g");
+            if (!Double.isFinite(weight) && regs != null && regs.length()>39)
+                weight = (short)regs.optInt(39)/10.0;
+            boolean zeroBrew = brew && rate(row)==0;
+            if (zeroBrew && previousZeroBrew && time>previousTime && time-previousTime<=limit
+                    && (!Double.isFinite(stop) || time<=stop) && weight>previousWeight)
+                belowRange = true;
+            previousWeight = weight;
+            previousZeroBrew = zeroBrew;
             double rate = filledRate(rows, i, limit, start, stop);
             if (Double.isFinite(previousTime)) {
                 double dt = time - previousTime;
                 if (dt > 0 && dt <= limit && Double.isFinite(previousRate)) {
-                    volume += previousRate * dt;
+                    volume += previousRate * (Double.isFinite(stop) ? Math.min(time,stop)-previousTime : dt);
                     covered = true;
                 } else {
                     points.put(new JSONArray().put(previousTime-start).put(JSONObject.NULL));
@@ -62,8 +75,31 @@ final class InletFlow {
             previousTime = time;
             previousRate = rate;
         }
+        double boiler = shot.optDouble("boiler_start_c", shot.optDouble("boiler_first_c"));
+        boolean fault=shot.optBoolean("no_water_flow");
+        JSONArray pump = new JSONArray();
+        double last = Double.NaN;
+        for (int i = 0; rows != null && i < rows.length(); i++) {
+            JSONObject row = rows.optJSONObject(i);
+            if (row == null) continue;
+            JSONArray regs = row.optJSONArray("registers");
+            if(regs!=null && row.optInt("brew_active")==1 && (regs.optInt(35)&0x8000)!=0) fault=true;
+            if (!Double.isFinite(boiler) && regs != null && row.optInt("brew_active")==1)
+                boiler = regs.optDouble(41) / 10;
+            double t = row.optDouble("uptime") - start;
+            if (!Double.isFinite(t) || t < 0) continue;
+            double level = regs == null ? row.optDouble("p1_w") * 10 : regs.optDouble(51);
+            if (t-last > limit) pump.put(new JSONArray().put(last).put(JSONObject.NULL));
+            pump.put(new JSONArray().put(t).put(Double.isFinite(level) ? level : JSONObject.NULL));
+            last = t;
+        }
+        detail.put("boilerStart", Double.isFinite(boiler) ? String.format(java.util.Locale.US, "%.1f °C", boiler) : "Unavailable");
+        detail.put("pump", pump);
+        detail.put("flowFault",fault);
+        detail.put("tankInterrupted","tank_removed".equals(shot.optString("interruption_reason")));
+        detail.put("machineError",MachineError.history(shot));
         detail.put("inletRates", points);
-        detail.put("waterIn", covered && !missing && Double.isFinite(stop)
+        detail.put("waterIn", belowRange ? "partial (flow below meter range)" : covered && !missing && Double.isFinite(stop)
                 && shot.optInt("pre_tare_samples_omitted", 0) == 0
                 ? Math.round(volume) + " ml" : "Unavailable");
     }
