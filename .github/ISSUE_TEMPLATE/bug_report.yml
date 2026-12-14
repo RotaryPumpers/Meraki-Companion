@@ -1,0 +1,73 @@
+name: Bug report
+description: Report a problem with Meraki Companion.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Owners can report on the [Meraki Companion forum](https://rotarypumpers.com/forums/meraki-companion/) without a GitHub account.
+
+        Don't post your machine's serial number, IP or MAC address.
+  - type: input
+    id: companion-version
+    attributes:
+      label: "Companion version"
+      description: "Copy the version shown in ⋯ › Help & updates."
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: "Phone model and Android version"
+      description: "Include both, for example Pixel 8 Pro, Android 15."
+    validations:
+      required: true
+  - type: input
+    id: display
+    attributes:
+      label: "Meraki display version"
+      description: "For example, 1.1.1-70."
+    validations:
+      required: true
+  - type: input
+    id: controller
+    attributes:
+      label: "Controller version"
+      description: "For example, 5.1.4."
+    validations:
+      required: true
+  - type: dropdown
+    id: voltage
+    attributes:
+      label: Machine voltage
+      options:
+        - 110 V
+        - 220–240 V
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: "What happened?"
+      description: "Include any error message you saw."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "What did you expect?"
+      description: "Describe the result you expected."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Steps to reproduce"
+      description: "List the steps in order."
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Support logs
+      description: "Attach the file from ⋯ › Help & updates › Export logs for support. Check the attachment before posting. Don't post your machine's serial number, IP or MAC address."

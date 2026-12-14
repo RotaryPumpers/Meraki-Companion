@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest an improvement to Meraki Companion.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: "Owners can report on the [Meraki Companion forum](https://rotarypumpers.com/forums/meraki-companion/) without a GitHub account."
+  - type: textarea
+    id: problem
+    attributes:
+      label: "What would you like to do?"
+      description: "Describe the task you are trying to complete."
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: "What change would help?"
+      description: "Describe how you would use it."
+    validations:
+      required: true
