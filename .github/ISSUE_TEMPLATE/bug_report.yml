@@ -7,6 +7,8 @@ body:
       value: |
         Owners can report on the [Meraki Companion forum](https://rotarypumpers.com/forums/meraki-companion/) without a GitHub account.
 
+        Don't attach log files here; they can contain your machine's ID. If we need logs, we'll ask you to send them privately through the forum.
+
         Don't post your machine's serial number, IP or MAC address.
   - type: input
     id: companion-version
@@ -66,8 +68,3 @@ body:
       description: "List the steps in order."
     validations:
       required: true
-  - type: textarea
-    id: logs
-    attributes:
-      label: Support logs
-      description: "Attach the file from ⋯ › Help & updates › Export logs for support. Check the attachment before posting. Don't post your machine's serial number, IP or MAC address."
