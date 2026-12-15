@@ -50,7 +50,7 @@ Owners upgrading a public installation from Beta 5.2 onward can update through t
 
 For setup menus, owner test results and known limitations, see the **[Beta Test Kit guide](BETA-TEST-KIT.md)**.
 
-> **Older versions:** Beta 5.3 and 5.4 are superseded by 5.5. Beta 5.2 was withdrawn (crash on fresh install), and 5.2.1 is superseded (Scan pairing code crash). Use 5.5. Beta 5.1 and earlier were built for display 1.1.1-69 and are no longer supported.
+> **Older versions:** Beta 5.3 and the 5.4 app are superseded by 5.5 (the Beta 5.4 Mac setup ZIP is still current). Beta 5.2 was withdrawn (crash on fresh install), and 5.2.1 is superseded (Scan pairing code crash). Use 5.5. Beta 5.1 and earlier were built for display 1.1.1-69 and are no longer supported.
 
 ## Demo videos
 
