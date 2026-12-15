@@ -15,7 +15,7 @@
 
 ## Beta 5.5 for Meraki display 1.1.1-70
 
-[Download Beta 5.5 (build 116)](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.5). Build 116 is an app-only release.
+[Download Beta 5.5 (build 116)](https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.71-beta.5.5). Build 116 is an app-only release.
 
 **Installed Companion?** Let us know how it went in the [Meraki Companion forum](https://rotarypumpers.com/forums/meraki-companion/):
 your machine, your phone, and anything that didn't work. It helps us know who's using it and what to fix next.
@@ -42,7 +42,7 @@ you'd rather change the machine's own interface, check it out.
 
 ## Beta Test Kit
 
-**Build 116 · 0.4.71-beta.5.5.** Install the signed APK on your phone. The Mac setup ZIP for new installations is on the [Beta 5.4 release](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.4).
+**Build 116 · 0.4.71-beta.5.5.** Install the signed APK on your phone. The Mac setup ZIP for new installations is on the [Beta 5.4 release](https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.71-beta.5.4).
 
 **What you need:** a US 110 V Meraki (controller 5.1.4, display 1.1.1-70), a Mac, and an Android phone on the same home network.
 
@@ -151,7 +151,7 @@ See the [Beanconqueror overview](docs/screenshots/beanconqueror-overview.webp) a
 
 Companion’s optional machine integration adds a background service and makes a reversible startup change. It preserves the original Meraki display executable and MCU firmware.
 
-The [Beta 5.4 release](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.4) includes the machine setup and removal tools. The owner verified compatibility checks, installation, pairing, removal, and reinstall on display 1.1.1-70. See the [owner testing and setup notes](BETA-TEST-KIT.md).
+The [Beta 5.4 release](https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.71-beta.5.4) includes the machine setup and removal tools. The owner verified compatibility checks, installation, pairing, removal, and reinstall on display 1.1.1-70. See the [owner testing and setup notes](BETA-TEST-KIT.md).
 
 ## Troubleshooting
 
@@ -187,7 +187,7 @@ Companion’s original source is licensed under the [Mozilla Public License 2.0]
 > [!WARNING]
 > **Read this before connecting Companion to an espresso machine.** Companion is experimental community software. It can apply supported recipe settings when connected to a compatible machine service. Keep the machine’s own controls available and check its settings before brewing.
 
-- **Know what this preview includes.** The repository contains the Android source and build instructions. The [Beta 5.4 release](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.4) contains the experimental Mac setup ZIP. The shot journal and recipe library work offline. Live recording requires a compatible Secure Link installation. Read [Machine setup and recovery](#machine-setup-and-recovery) before installing.
+- **Know what this preview includes.** The repository contains the Android source and build instructions. The [Beta 5.4 release](https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.71-beta.5.4) contains the experimental Mac setup ZIP. The shot journal and recipe library work offline. Live recording requires a compatible Secure Link installation. Read [Machine setup and recovery](#machine-setup-and-recovery) before installing.
 - **Know what changes on the machine.** Companion’s optional machine integration adds a background service and makes a reversible startup change. It preserves the original Meraki display executable and MCU firmware. Applying a recipe can change supported settings on a paired machine. Verify the settings on the machine before using them.
 - **Respect heat, pressure, and electrical hazards.** Follow the manufacturer’s operating and service instructions. Keep the enclosure closed during ordinary setup and use. If a fault requires internal access, stop and contact a qualified technician.
 - **Prepare for data loss or recovery.** Export the journal and recipes you want to keep before changing builds. Keep any machine recovery backup private and available before attempting machine-side changes. Incompatible software, interrupted updates, or storage failure can leave a setup unusable. Recovery and data preservation are not guaranteed.
