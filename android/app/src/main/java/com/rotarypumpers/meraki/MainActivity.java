@@ -34,8 +34,6 @@ public final class MainActivity extends Activity {
     private final ConnectionRecovery recovery=new ConnectionRecovery();
     private static final String WAKING_MACHINE = "Waking your machine…";
     // Owned by the recording worker. Keep the last observed run across reconnects.
-    private CleaningState cleaningState = new CleaningState();
-    private String cleaningMachinePin;
     private boolean connectionRequested,retryPending; private int connectionGeneration;
     private void cancelRecovery(){connectionRequested=false;retryPending=false;connectionGeneration++;recoveryHandler.removeCallbacksAndMessages(null);}
 
@@ -96,15 +94,14 @@ public final class MainActivity extends Activity {
     }
     private static final int RECENT_EXPORT_LIMIT = 10;
 
-    private void exportJournal() {
+    private void shareShots() {
         if (busy.get()) {
             toast("Disconnect before exporting");
             return;
         }
-        ToolsSheet sheet=new ToolsSheet(this,"Export journal",this::backupMenu,false);
+        ToolsSheet sheet=new ToolsSheet(this,"Share shots…",()->show(true),false);
         sheet.row("Last 10 shots","",false,()->exportSelection(true));
         sheet.row("Choose shots…","",false,this::chooseShotsToExport);
-        sheet.row("Full backup (everything)","",false,()->exportSelection(false));
         sheet.footer("Cancel",GOLD,()->{});
         sheet.show();
     }
@@ -149,7 +146,7 @@ public final class MainActivity extends Activity {
             JSONObject shot = ordered.get(i);
             labels[i] = JournalBrowse.name(shot) + "\n" + JournalBrowse.localTime(shot.optString("start_utc"));
         }
-        AlertDialog dialog = LightDialogs.builder(this).setTitle("Choose shots to export")
+        AlertDialog dialog = LightDialogs.builder(this).setTitle("Choose shots…")
             .setMultiChoiceItems(labels, checked, (choiceDialog, index, selected) -> {
                 checked[index] = selected;
                 boolean any = false;
@@ -209,7 +206,7 @@ public final class MainActivity extends Activity {
                 running.get() ? (recordFresh()?"Connected":"Connecting…") : "Disconnected";
         sheet.row("Machine connection",connection,true,this::machineConnectionSettings);
         sheet.row("Share & sync","Visualizer, Beanconqueror, MerakiThing, forum",true,this::shareMenu);
-        sheet.row("Backup & restore","Export or import your journal",true,this::backupMenu);
+        sheet.row("Backup & restore","Back up or restore your journal",true,this::backupMenu);
         sheet.row("Help & updates","",true,this::helpMenu);
         sheet.row("Advanced","Testing and troubleshooting",true,this::advancedMenu);
         sheet.show();
@@ -242,14 +239,14 @@ public final class MainActivity extends Activity {
 
     private void backupMenu(){
         ToolsSheet sheet=new ToolsSheet(this,"Backup & restore",this::toolsMenu,false);
-        sheet.row("Export journal","Save your journal to a file",false,this::exportJournal);
-        sheet.row("Import backup","From a Companion backup (JSON)",false,this::importJournal);
+        sheet.row("Back up everything","",false,()->{if(busy.get())toast("Disconnect before backing up");else exportSelection(false);});
+        sheet.row("Restore from backup","From a Companion backup (JSON)",false,this::importJournal);
         sheet.show();
     }
     private void helpMenu(){
         ToolsSheet sheet=new ToolsSheet(this,"Help & updates",this::toolsMenu,false);
         sheet.row("Help","",false,this::recordHelp);
-        sheet.row("Export logs for support","",false,this::exportLogs);
+        sheet.row("Send to support","",false,this::sendToSupport);
         sheet.row("App notes","",false,()->AppNotes.show(this,appVersion()));
         sheet.row("Updates",UpdateNotice.appStatus(UpdateNotices.cached(this),appVersion(),true),true,this::updatesDialog);
         sheet.show();
@@ -359,7 +356,7 @@ public final class MainActivity extends Activity {
         shell.setOnApplyWindowInsetsListener((v,insets)->{shell.setPadding(0,insets.getSystemWindowInsetTop(),0,insets.getSystemWindowInsetBottom());return insets;});
         body=new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(16),dp(10),dp(16),dp(page==0?12:20));
+        body.setPadding(dp(16),dp(page==0?3:10),dp(16),dp(page==0?6:20));
         ScrollView scroll;
         {
             scroll=new ScrollView(this);
@@ -369,17 +366,46 @@ public final class MainActivity extends Activity {
             shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         }
         setContentView(shell);
-        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);TextView heading=text(page==1?"Your shots":page==2?"Recipes":page==4?"Care":"Record",22,FG);heading.setTypeface(serifFace);header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));Button gear=button("⋯",this::toolsMenu);gear.setContentDescription("App tools and settings");gear.setBackgroundColor(Color.TRANSPARENT);header.addView(gear,new LinearLayout.LayoutParams(dp(48),-2));body.addView(header);if(page==0&&getResources().getConfiguration().screenHeightDp<500){header.setVisibility(View.GONE);body.setPadding(dp(12),0,dp(12),dp(12));}
-        LinearLayout nav=new LinearLayout(this);GradientDrawable navBg=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xfff6f8f6,CompanionPalette.CARD});navBg.setCornerRadius(dp(11));navBg.setStroke(dp(1),CompanionPalette.LINE);nav.setBackground(navBg);
-        String[] labels={"Record","Shots","Recipes","Care"};int[] pages={0,1,2,4};int[] icons={R.drawable.nav_record,R.drawable.nav_cup,R.drawable.nav_book,R.drawable.nav_tools};Runnable[] callbacks={()->show(false),()->show(true),this::showRecipes,()->showMaintenance()};
-        for(int n=0;n<labels.length;n++){final int targetPage=pages[n];Button tab=button(labels[n],callbacks[n]);tab.setTextSize(12);tab.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);tab.setPadding(dp(2),dp(5),dp(2),dp(5));tab.setCompoundDrawablePadding(dp(3));android.graphics.drawable.Drawable icon=getDrawable(icons[n]);icon.setBounds(0,0,dp(20),dp(20));icon.setTint(targetPage==page?GOLD:MUTED);if(getResources().getConfiguration().screenHeightDp<500)tab.setCompoundDrawables(icon,null,null,null);else tab.setCompoundDrawables(null,icon,null,null);tab.setTextColor(targetPage==page?GOLD:MUTED);GradientDrawable bg=new GradientDrawable();bg.setCornerRadius(dp(10));bg.setColor(targetPage==page?0xffe7f2eb:Color.TRANSPARENT);tab.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x332e7d55),bg,null));nav.addView(tab,new LinearLayout.LayoutParams(0,-2,1));}shell.addView(nav,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout header=pageHeader(page==1?"Your shots":page==2?"Recipes":page==4?"Care":"Record",false);
+        body.addView(header);
+        if(page==0&&getResources().getConfiguration().screenHeightDp<500){header.setVisibility(View.GONE);body.setPadding(dp(12),0,dp(12),dp(8));}
+        addTabBar(shell,page);
         if(page==2||page==3)return;
         if(journal){journal();scroll.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener(){@Override public void onGlobalLayout(){if(scroll.getViewTreeObserver().isAlive())scroll.getViewTreeObserver().removeOnGlobalLayoutListener(this);scroll.scrollTo(0,restoreJournalY);}});return;}
         if(page==4){healthPage=new MaintenancePage(this,maintenance,usage,this::showMaintenance);healthPage.show(body);updateBoiler();return;}
         compactRecord();
     }
+    private ImageButton settingsButton(){
+        ImageButton gear=new ImageButton(this);
+        gear.setImageResource(R.drawable.menu_gear);
+        gear.setColorFilter(GOLD);
+        gear.setBackgroundColor(Color.TRANSPARENT);
+        gear.setContentDescription("App tools and settings");
+        gear.setOnClickListener(v->toolsMenu());
+        return gear;
+    }
+
+    private LinearLayout pageHeader(String title,boolean back){
+        LinearLayout header=new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView heading=text(back?"‹ "+title:title,22,FG);
+        heading.setTypeface(serifFace);
+        if(back){
+            heading.setContentDescription("Shot details, back to Shots");
+            heading.setOnClickListener(v->show(true));
+        }
+        header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
+        header.addView(settingsButton(),new LinearLayout.LayoutParams(dp(48),dp(48)));
+        return header;
+    }
+
+    private void addTabBar(LinearLayout shell,int page){
+        LinearLayout nav=new LinearLayout(this);GradientDrawable navBg=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xfff6f8f6,CompanionPalette.CARD});navBg.setCornerRadius(dp(11));navBg.setStroke(dp(1),CompanionPalette.LINE);nav.setBackground(navBg);
+        String[] labels={"Record","Shots","Recipes","Care"};int[] pages={0,1,2,4};int[] icons={R.drawable.nav_record,R.drawable.nav_cup,R.drawable.nav_book,R.drawable.nav_tools};Runnable[] callbacks={()->show(false),()->show(true),this::showRecipes,()->showMaintenance()};
+        for(int n=0;n<labels.length;n++){final int targetPage=pages[n];Button tab=button(labels[n],callbacks[n]);tab.setTextSize(12);tab.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);tab.setPadding(dp(2),dp(5),dp(2),dp(5));tab.setCompoundDrawablePadding(dp(3));android.graphics.drawable.Drawable icon=getDrawable(icons[n]);icon.setBounds(0,0,dp(20),dp(20));icon.setTint(targetPage==page?GOLD:MUTED);if(getResources().getConfiguration().screenHeightDp<500)tab.setCompoundDrawables(icon,null,null,null);else tab.setCompoundDrawables(null,icon,null,null);tab.setTextColor(targetPage==page?GOLD:MUTED);GradientDrawable bg=new GradientDrawable();bg.setCornerRadius(dp(10));bg.setColor(targetPage==page?0xffe7f2eb:Color.TRANSPARENT);tab.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x332e7d55),bg,null));nav.addView(tab,new LinearLayout.LayoutParams(0,-2,1));}shell.addView(nav,new LinearLayout.LayoutParams(-1,-2));
+    }
     private void showMaintenance(){if(blockDuringRecipe())return;showPage(4);}
-    private TextView preInfusionLabel,shotTimer,recordTarget,recordFlow,recordMatch,recordRecipeName;private Button recipeApplyButton,recordChange;private LinearLayout recordMini,recordHero;private GradientDrawable recordHeroBackground;private ProgressBar recordProgress;
+    private TextView preInfusionLabel,shotTimer,recordTarget,recordFlow,recordMatch,recordRecipeName;private Button recipeApplyButton,recordChange;private LinearLayout recordMini,recordHero;private ProgressBar recordProgress;
     private MaintenancePage healthPage;
     private HeatTrace heatTrace=new HeatTrace();
     private boolean flowFault;
@@ -412,15 +438,17 @@ public final class MainActivity extends Activity {
     private boolean recordFresh(){return RecordPresentation.fresh(running.get(),foreground,recordSampleAt,SystemClock.elapsedRealtime());}
     private void compactRecord(){
         boolean landscape=getResources().getConfiguration().screenHeightDp<500;
-        LinearLayout connectionRow=new LinearLayout(this);connectionRow.setGravity(Gravity.CENTER_VERTICAL);status=text("Machine offline",12,0xffb6524b);connectionRow.addView(status,new LinearLayout.LayoutParams(0,-2,1));connect=button("Connect",this::startRecording);greenButton(connect);stop=button("Disconnect",this::disconnect);redButton(stop);stop.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);stop.setPadding(dp(12),dp(6),dp(12),dp(6));connectionRow.addView(connect,new LinearLayout.LayoutParams(-2,-2));connectionRow.addView(stop,new LinearLayout.LayoutParams(-2,-2));if(landscape){Button menu=button("⋯",this::toolsMenu);menu.setContentDescription("App tools and settings");menu.setBackgroundColor(Color.TRANSPARENT);connectionRow.addView(menu,new LinearLayout.LayoutParams(dp(48),-2));}body.addView(connectionRow);
+        LinearLayout connectionRow=new LinearLayout(this);connectionRow.setGravity(Gravity.CENTER_VERTICAL);status=text("Machine offline",12,0xffb6524b);connectionRow.addView(status,new LinearLayout.LayoutParams(0,-2,1));connect=button("Connect",this::startRecording);greenButton(connect);stop=button("Disconnect",this::disconnect);redButton(stop);stop.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);stop.setPadding(dp(12),dp(6),dp(12),dp(6));connectionRow.addView(connect,new LinearLayout.LayoutParams(-2,-2));connectionRow.addView(stop,new LinearLayout.LayoutParams(-2,-2));if(landscape){connectionRow.addView(settingsButton(),new LinearLayout.LayoutParams(dp(48),dp(48)));}body.addView(connectionRow);
         ip=new EditText(this);ip.setText(getPreferences(0).getString("host",""));
         LinearLayout hero=insightCard(body);
         LinearLayout.LayoutParams heroSize=(LinearLayout.LayoutParams)hero.getLayoutParams();
+        heroSize.topMargin=dp(4);
+        hero.setPadding(dp(14),dp(6),dp(14),dp(6));
         heroSize.height=-2;
         heroSize.weight=1;
         hero.setLayoutParams(heroSize);
-        recordHero=hero;recordHeroBackground=(GradientDrawable)hero.getBackground();if(landscape){hero.setOrientation(LinearLayout.HORIZONTAL);hero.setPadding(dp(8),dp(6),dp(8),dp(6));}LinearLayout numbers=new LinearLayout(this);numbers.setOrientation(LinearLayout.VERTICAL);if(landscape)hero.addView(numbers,new LinearLayout.LayoutParams(dp(156),-2));else hero.addView(numbers);
-        scaleLabel=text("Brew scale",11,MUTED);scaleLabel.setPadding(0,0,0,0);numbers.addView(scaleLabel);LinearLayout reading=new LinearLayout(this);reading.setGravity(Gravity.CENTER_VERTICAL);weight=text("— g",landscape?30:40,FG);weight.setTypeface(serifFace);weight.setSingleLine();weight.setAutoSizeTextTypeUniformWithConfiguration(24,landscape?32:44,1,android.util.TypedValue.COMPLEX_UNIT_SP);reading.addView(weight,new LinearLayout.LayoutParams(0,-2,1));shotTimer=text("— s",landscape?23:28,FG);shotTimer.setTypeface(serifFace);shotTimer.setGravity(Gravity.RIGHT);shotTimer.setSingleLine();if(landscape){weight.setPadding(0,0,0,0);shotTimer.setPadding(0,0,0,0);}reading.addView(shotTimer,new LinearLayout.LayoutParams(-2,-2));if(landscape){reading.removeView(shotTimer);numbers.addView(reading);numbers.addView(shotTimer,new LinearLayout.LayoutParams(-1,-2));}else numbers.addView(reading);
+        recordHero=hero;if(landscape){hero.setOrientation(LinearLayout.HORIZONTAL);hero.setPadding(dp(8),dp(6),dp(8),dp(6));}LinearLayout numbers=new LinearLayout(this);numbers.setOrientation(LinearLayout.VERTICAL);if(landscape)hero.addView(numbers,new LinearLayout.LayoutParams(dp(156),-2));else hero.addView(numbers);
+        scaleLabel=text("Brew scale",11,MUTED);scaleLabel.setPadding(0,0,0,0);numbers.addView(scaleLabel);LinearLayout reading=new LinearLayout(this);reading.setGravity(Gravity.CENTER_VERTICAL);weight=text("— g",landscape?30:40,FG);weight.setTypeface(serifFace);weight.setPadding(0,0,0,0);weight.setSingleLine();weight.setAutoSizeTextTypeUniformWithConfiguration(24,landscape?32:44,1,android.util.TypedValue.COMPLEX_UNIT_SP);reading.addView(weight,new LinearLayout.LayoutParams(0,-2,1));shotTimer=text("— s",landscape?23:28,FG);shotTimer.setTypeface(serifFace);shotTimer.setPadding(0,0,0,0);shotTimer.setGravity(Gravity.RIGHT);shotTimer.setSingleLine();if(landscape){weight.setPadding(0,0,0,0);shotTimer.setPadding(0,0,0,0);}reading.addView(shotTimer,new LinearLayout.LayoutParams(-2,-2));if(landscape){reading.removeView(shotTimer);numbers.addView(reading);numbers.addView(shotTimer,new LinearLayout.LayoutParams(-1,-2));}else numbers.addView(reading);
         recordTarget=text("Recipe target —",11,MUTED);recordTarget.setPadding(0,0,0,dp(3));numbers.addView(recordTarget);recordProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);recordProgress.setMax(1000);recordProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff2e7a52));numbers.addView(recordProgress,new LinearLayout.LayoutParams(-1,dp(5)));
         graphArea=new LinearLayout(this);graphArea.setOrientation(LinearLayout.VERTICAL);chart=new RecordChart(this);recordReferenceKey="";((RecordChart)chart).start(recordStart);if(recordStoppedShot!=null)chart.shot(recordStoppedShot);else chart.data(live);FrameLayout graphLayers=new FrameLayout(this);recordAnimation=new InlineReminderView(this);recordAnimation.setAlpha(.16f);recordAnimation.setClickable(false);recordAnimation.setFocusable(false);FrameLayout.LayoutParams animationBox=new FrameLayout.LayoutParams(dp(landscape?108:154),dp(landscape?108:154),Gravity.CENTER);graphLayers.addView(recordAnimation,animationBox);graphLayers.addView(chart,new FrameLayout.LayoutParams(-1,-1));graphArea.addView(graphLayers,new LinearLayout.LayoutParams(-1,-1));
         // Keep the readouts at their natural height. Give the rest of the card to the plot.
@@ -431,9 +459,9 @@ public final class MainActivity extends Activity {
         recordFlow=text("Cup flow — g/s",11,MUTED);recordFlow.setPadding(0,dp(3),0,dp(2));numbers.addView(recordFlow);workflowStatus=text("Connect before grinding or brewing",11,MUTED);workflowStatus.setPadding(0,dp(3),0,0);if(landscape){numbers.addView(workflowStatus);workflowStatus.setVisibility(View.GONE);}else hero.addView(workflowStatus);
         LinearLayout recipeCard=insightCard(body);
         LinearLayout.LayoutParams recipeSize=(LinearLayout.LayoutParams)recipeCard.getLayoutParams();
-        recipeSize.topMargin=dp(12);
+        recipeSize.topMargin=dp(7);
         recipeCard.setLayoutParams(recipeSize);
-        recipeCard.setPadding(dp(14),dp(10),dp(14),dp(14));
+        recipeCard.setPadding(dp(14),dp(7),dp(14),dp(8));
         recordMini=new LinearLayout(this);recordMini.setOrientation(LinearLayout.VERTICAL);
         recordRecipeName=text(selectedRecipe==null?"Choose a recipe":selectedRecipe.optString("name"),18,FG);recordRecipeName.setTypeface(serifFace);recordRecipeName.setGravity(Gravity.LEFT);recordMini.addView(recordRecipeName,new LinearLayout.LayoutParams(-1,-2));
         recordRecipeName.setPadding(0,0,0,dp(4));
@@ -494,21 +522,20 @@ public final class MainActivity extends Activity {
         String message=recordAction.waiting()?"Recording is pausing for your settings change":fresh?recordDisplayMessage:running.get()?"Waiting for fresh samples · readouts are held":"Connect before grinding or brewing";if(!fresh&&!recordConnectionMessage.isEmpty()&&!recordAction.waiting())message=recordConnectionMessage;if(fresh && (GrindWorkflow.grinding(recordSample)||recordSample.active))savedRecordMessage="";
         workflowStatus.setVisibility(View.VISIBLE);workflowStatus.setText(fresh&&!locked&&!recordAction.waiting()&&!savedRecordMessage.isEmpty()?savedRecordMessage:message);double flow=Double.NaN;if(fresh&&recordState==Recorder.State.RECORDING&&live.length()>0){double[] rates=CupFlow.rates(live,.75);flow=rates[rates.length-1];}recordFlow.setText(Double.isFinite(flow)?String.format(Locale.US,"Cup flow %.2f g/s",flow):"Cup flow — g/s");
         if(chart instanceof RecordChart){RecordChart liveChart=(RecordChart)chart;liveChart.visibleLive(fresh);String key=(selectedRecipe==null?"":selectedRecipe.optString("id"))+"/"+(fresh&&recordSample!=null?RecordPresentation.observed(recordSample)+"/"+recordSample.registers[37]+"/"+Sample.u32(recordSample.preferences,1)+"/"+Sample.u32(recordSample.preferences,5):"offline");if(!key.equals(recordReferenceKey)){recordReferenceKey=key;liveChart.context(selectedRecipe,RecordPresentation.reference(selectedRecipe,fresh?recordSample:null,shots));}}
-        renderQuick();renderRecordAnimation(fresh);if(recordHeroBackground!=null){boolean liveBorder=fresh&&recordState==Recorder.State.RECORDING;recordHeroBackground.setStroke(dp(liveBorder?2:1),liveBorder?0xff2e7a52:CompanionPalette.LINE);}boolean pending=pendingRecipe()||pendingTemperature()||pendingYield()||pendingDose()||getPreferences(0).contains("pi_request_id");boolean match=fresh&&RecordPresentation.matches(selectedRecipe,recordSample);recordMatch.setVisibility(fresh&&selectedRecipe!=null&&!match?View.VISIBLE:View.GONE);recordMatch.setText(!fresh?"":locked?"Recipe locked · pre-infusion "+(recordSample.preferences[0]==1?"on":"off"):selectedRecipe==null?"No recipe selected":(match?"Observed targets match recipe":"Machine targets differ")+" · pre-infusion "+(recordSample.preferences[0]==1?"on":"off"));if(quickBase!=null && !locked)recordMatch.setVisibility(View.GONE);recordMatch.setTextColor(fresh&&!locked&&match?SAGE:MUTED);recordMini.setAlpha(locked?.6f:1);recordChange.setEnabled(quickBase==null&&!temperatureBusy.get()&&!recordAction.active()&&(!active||adjust));recipeApplyButton.setVisibility(quickBase==null&&selectedRecipe!=null&&adjust&&!match&&!pending?View.VISIBLE:View.GONE);recipeApplyButton.setEnabled(adjust&&!temperatureBusy.get()&&!recordAction.active());temperatureWarning.setVisibility(pendingTemperature()?View.VISIBLE:View.GONE);yieldWarning.setVisibility(pendingYield()?View.VISIBLE:View.GONE);doseWarning.setVisibility(pendingDose()?View.VISIBLE:View.GONE);recipeControlWarning.setVisibility(pendingRecipe()?View.VISIBLE:View.GONE);
+        renderQuick();renderRecordAnimation(fresh);boolean pending=pendingRecipe()||pendingTemperature()||pendingYield()||pendingDose()||getPreferences(0).contains("pi_request_id");boolean match=fresh&&RecordPresentation.matches(selectedRecipe,recordSample);recordMatch.setVisibility(fresh&&selectedRecipe!=null&&!match?View.VISIBLE:View.GONE);recordMatch.setText(!fresh?"":locked?"Recipe locked · pre-infusion "+(recordSample.preferences[0]==1?"on":"off"):selectedRecipe==null?"No recipe selected":(match?"Observed targets match recipe":"Machine targets differ")+" · pre-infusion "+(recordSample.preferences[0]==1?"on":"off"));if(quickBase!=null && !locked)recordMatch.setVisibility(View.GONE);recordMatch.setTextColor(fresh&&!locked&&match?SAGE:MUTED);recordMini.setAlpha(locked?.6f:1);recordChange.setEnabled(quickBase==null&&!temperatureBusy.get()&&!recordAction.active()&&(!active||adjust));recipeApplyButton.setVisibility(quickBase==null&&selectedRecipe!=null&&adjust&&!match&&!pending?View.VISIBLE:View.GONE);recipeApplyButton.setEnabled(adjust&&!temperatureBusy.get()&&!recordAction.active());temperatureWarning.setVisibility(pendingTemperature()?View.VISIBLE:View.GONE);yieldWarning.setVisibility(pendingYield()?View.VISIBLE:View.GONE);doseWarning.setVisibility(pendingDose()?View.VISIBLE:View.GONE);recipeControlWarning.setVisibility(pendingRecipe()?View.VISIBLE:View.GONE);
     }
     private void recordPauseFor(Runnable action,boolean resume){if(recordAction.active()||temperatureBusy.get()){toast("Finish the current settings operation first");return;}if(!busy.get()&&!running.get()&&!retryPending){if(resume){toast("Connect to check the machine first");return;}action.run();return;}if(!RecordPresentation.canAdjust(recordFresh(),recordSample,recordState)){toast("Wait until the machine is idle with fresh data");return;}LightDialogs.builder(this).setTitle(resume?"Apply recipe?":"Pause recording?").setMessage(resume?"Recording pauses while the recipe is applied, then reconnects after verification. No coffee starts from Companion.":"Recording pauses for this change. Machine-only adjustments do not edit your saved recipe; reconnect afterward.").setNegativeButton("Cancel",null).setPositiveButton("Continue",(d,w)->{if(!RecordPresentation.canAdjust(recordFresh(),recordSample,recordState)){toast("Machine is no longer ready; no change sent");return;}disconnect();recordAction.begin(true,SystemClock.elapsedRealtime(),resume);recordPausePoll(action,resume);}).show();}
     private void recordPausePoll(Runnable action,boolean resume){RecordActionGate.Next next=recordAction.poll(SystemClock.elapsedRealtime(),busy.get(),foreground);if(next==RecordActionGate.Next.WAIT){recoveryHandler.postDelayed(()->recordPausePoll(action,resume),100);return;}if(next==RecordActionGate.Next.CANCEL){toast("Recording pause was cancelled; no settings sent");return;}action.run();if(!resume||!recipeOperation.active())recordAction.complete(false,foreground);refreshCompact();}
-    private void quickStart(){LightDialogs.builder(this).setTitle("Getting started").setMessage("1. Setup: install the invited beta machine package with the Mac setup, then pair this phone using Three dots (⋯) > Machine connection > Pair this phone > Scan code. Keep both devices on your home Wi-Fi.\n\n2. Record: tap Connect before grinding. Wait for READY, then make coffee using the machine. Keep Companion visible through the final drips. Your shot saves automatically.\n\n3. Recipes: disconnect recording, then choose a recipe to apply its temperature, yield, grind dose and Home appearance. This uses a separate settings connection; it does not start grinding or brewing. Grind size stays manual. Recipes can leave pre-infusion unchanged or switch it On/Off; pressure and duration stay as set on the machine.\n\n4. If an update stops: check the machine settings, then tap the result message. Checking a result never resends a command.\n\nShots and recipes stay on this phone. Back them up in Settings; forum sync is optional.").setNegativeButton("Close",null).setPositiveButton("Machine connection",(d,w)->machineConnectionSettings()).show();}
+    private void quickStart(){LightDialogs.builder(this).setTitle("Getting started").setMessage("1. Setup: install the invited beta machine package with the Mac setup, then pair this phone using the settings gear > Machine connection > Pair this phone > Scan code. Keep both devices on your home Wi-Fi.\n\n2. Record: tap Connect before grinding. Wait for READY, then make coffee using the machine. Keep Companion visible through the final drips. Your shot saves automatically.\n\n3. Recipes: disconnect recording, then choose a recipe to apply its temperature, yield, grind dose and Home appearance. This uses a separate settings connection; it does not start grinding or brewing. Grind size stays manual. Recipes can leave pre-infusion unchanged or switch it On/Off; pressure and duration stay as set on the machine.\n\n4. If an update stops: check the machine settings, then tap the result message. Checking a result never resends a command.\n\nShots and recipes stay on this phone. Back them up in Settings; forum sync is optional.").setNegativeButton("Close",null).setPositiveButton("Machine connection",(d,w)->machineConnectionSettings()).show();}
     private void recordHelp(){LightDialogs.builder(this).setTitle("Recording & controls").setItems(new String[]{"Getting started","Recording details","Check temperature result","Check yield result","Check dose result","Check recipe result","App tools"},(d,w)->{if(w==0)quickStart();else if(w==2)checkTemperatureResult();else if(w==3)checkYieldResult();else if(w==4)checkDoseResult();else if(w==5)checkRecipeResult();else if(w==6)toolsMenu();else LightDialogs.builder(this).setTitle("Recording details").setMessage("Connect before grinding. Keep Companion visible while recording.\n\n"+(detail==null?"":detail.getText())+"\n\n"+getPreferences(0).getString("temperature_note","No temperature update recorded")+"\n\n"+getPreferences(0).getString("yield_note","No yield update recorded")+"\n\n"+appVersion()).setPositiveButton("Close",null).show();}).show();}
     private void updateYieldDisplay(){if(yieldLabel==null||yieldWarning==null)return;String note=getPreferences(0).getString("yield_note","");int verified=getPreferences(0).getInt("yield_last_verified",-1);yieldLabel.setText(verified>=10&&verified<=99?verified+" g":"— g");yieldLabel.setContentDescription(note.isEmpty()?"No yield update recorded":note);boolean warn=pendingYield()||(!note.isEmpty()&&!note.startsWith("Last yield update:"));yieldWarning.setVisibility(warn?View.VISIBLE:View.GONE);yieldWarning.setText(warn?note+" · Tap to check yield result":"");}
     private void updateTemperatureDisplay(){if(temperatureLabel==null||temperatureWarning==null)return;String note=getPreferences(0).getString("temperature_note","");java.util.regex.Matcher match=java.util.regex.Pattern.compile("Last temperature update: (\\d+)°C").matcher(note);int verified=getPreferences(0).getInt("temperature_last_verified",-1);if(match.find())verified=Integer.parseInt(match.group(1));temperatureLabel.setText(verified>=85&&verified<=96?verified+"°C":"— °C");temperatureLabel.setContentDescription(note.isEmpty()?"No temperature update recorded":note);boolean warning=pendingTemperature()||(!note.isEmpty()&&!note.startsWith("Last temperature update:"));temperatureWarning.setVisibility(warning?View.VISIBLE:View.GONE);temperatureWarning.setText(warning?note+" · Tap to check":"");}
-    private LinearLayout insightCard(LinearLayout parent){LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(14),dp(10),dp(14),dp(12));GradientDrawable bg=new GradientDrawable();bg.setColor(CompanionPalette.CARD);bg.setCornerRadius(dp(12));bg.setStroke(dp(1),CompanionPalette.LINE);card.setBackground(bg);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(10);parent.addView(card,lp);return card;}
+    private LinearLayout insightCard(LinearLayout parent){LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(14),dp(10),dp(14),dp(12));GradientDrawable bg=new GradientDrawable();bg.setColor(CompanionPalette.CARD);bg.setCornerRadius(dp(16));bg.setStroke(dp(2),CompanionPalette.CARD_BORDER);card.setBackground(bg);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(10);parent.addView(card,lp);return card;}
     private void metricRow(LinearLayout parent,String first,String second){LinearLayout row=new LinearLayout(this);for(String value:new String[]{first,second}){TextView cell=text(value,18,FG);cell.setGravity(Gravity.CENTER);row.addView(cell,new LinearLayout.LayoutParams(0,-2,1));}parent.addView(row);}
     private void usageSummary(LinearLayout parent){
-        LinearLayout card=insightCard(parent);
-        try{UsageTotals.Summary t=usage.summary();card.addView(text(t.shotCount+" shots · "+t.grindCount+" measured grinds",14,FG));for(String period:usage.previousMachines())card.addView(text(period,11,MUTED));card.addView(text(t.groundWeight+" coffee ground · tracking details ›",11,MUTED));
+        try{UsageTotals.Summary t=usage.summary();LinearLayout card=insightCard(parent);card.addView(text(t.shotCount+" shots · "+t.grindCount+" measured grinds",14,FG));for(String period:usage.previousMachines())card.addView(text(period,11,MUTED));card.addView(text(t.groundWeight+" coffee ground · tracking details ›",11,MUTED));
             card.setOnClickListener(v->showUsageTotals(t));
-        }catch(Exception e){card.addView(text("Totals unavailable",12,MUTED));}
+        }catch(Exception e){parent.addView(text("Totals unavailable",12,MUTED));}
     }
     private void showUsageTotals(UsageTotals.Summary totals){
         LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(18),dp(8),dp(18),dp(12));
@@ -571,7 +598,7 @@ public final class MainActivity extends Activity {
             android.webkit.WebSettings settings=web.getSettings();settings.setJavaScriptEnabled(true);settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);settings.setBlockNetworkLoads(true);settings.setJavaScriptCanOpenWindowsAutomatically(false);settings.setSupportMultipleWindows(false);settings.setTextZoom(Math.round(getResources().getConfiguration().fontScale*100));
             web.setWebViewClient(new android.webkit.WebViewClient(){@Override public boolean shouldOverrideUrlLoading(android.webkit.WebView v,android.webkit.WebResourceRequest request){return true;}@Override public boolean shouldOverrideUrlLoading(android.webkit.WebView v,String url){return true;}});
             web.addJavascriptInterface(new Object(){
-                @android.webkit.JavascriptInterface public void action(String action){runOnUiThread(()->{if(detailWeb!=web||isFinishing())return;JSONObject shot=currentShot(id,s);switch(action){case "record":show(false);break;case "shots":case "back":show(true);break;case "recipes":showRecipes();break;case "tools":toolsMenu();break;case "replay":openReplay(shot);break;case "compare":chooseComparison(shot);break;case "favourite":if(busy.get()){toast("Disconnect before changing favourites");return;}worker.execute(()->{try{saveFavourite(id);boolean value=currentShot(id,s).optBoolean("favourite");runOnUiThread(()->{if(detailWeb==web)web.evaluateJavascript("window.favoriteSaved("+value+")",null);});}catch(Exception e){toast("Favourite could not be saved");}});break;case "share":visualizer().share(shot);break;case "beanconqueror":sendBeanconqueror(shot);break;case "export":requestShotExport(new ArrayList<>(Collections.singletonList(id)),"meraki-shot.json");break;case "more":LightDialogs.builder(MainActivity.this).setTitle("Shot options").setItems(new String[]{"Save settings as recipe","Diagnostic graph","Delete this shot","Visualizer","Compare recent shots for this recipe","Beanconqueror","Assign brand…"},(d,w)->{if(w==0)recipeFromShot(shot);else if(w==1)showDiagnostic(shot);else if(w==2)confirmDelete(id);else if(w==3)visualizer().share(shot);else if(w==4)compareRecentShots(shot.optJSONObject("recipe"));else if(w==5)sendBeanconqueror(shot);else brandAssignments().shot(shot,()->showShotDetails(shot));}).show();break;default:break;}});}
+                @android.webkit.JavascriptInterface public void action(String action){runOnUiThread(()->{if(detailWeb!=web||isFinishing())return;JSONObject shot=currentShot(id,s);switch(action){case "record":show(false);break;case "shots":case "back":show(true);break;case "recipes":showRecipes();break;case "tools":toolsMenu();break;case "replay":openReplay(shot);break;case "compare":chooseComparison(shot);break;case "favourite":if(busy.get()){toast("Disconnect before changing favourites");return;}worker.execute(()->{try{saveFavourite(id);boolean value=currentShot(id,s).optBoolean("favourite");runOnUiThread(()->{if(detailWeb==web)web.evaluateJavascript("window.favoriteSaved("+value+")",null);});}catch(Exception e){toast("Favourite could not be saved");}});break;case "share":visualizer().share(shot);break;case "beanconqueror":sendBeanconqueror(shot);break;case "more":LightDialogs.builder(MainActivity.this).setTitle("Shot options").setItems(new String[]{"Save settings as recipe","Diagnostic graph","Delete this shot","Visualizer","Compare recent shots for this recipe","Beanconqueror","Assign brand…","Export this shot"},(d,w)->{if(w==0)recipeFromShot(shot);else if(w==1)showDiagnostic(shot);else if(w==2)confirmDelete(id);else if(w==3)visualizer().share(shot);else if(w==4)compareRecentShots(shot.optJSONObject("recipe"));else if(w==5)sendBeanconqueror(shot);else if(w==6)brandAssignments().shot(shot,()->showShotDetails(shot));else if(w==7)requestShotExport(new ArrayList<>(Collections.singletonList(id)),"meraki-shot.json");}).show();break;default:break;}});}
                 @android.webkit.JavascriptInterface public void taste(String taste){runOnUiThread(()->{
                     if(detailWeb!=web||isFinishing())return;
                     if(busy.get()||!java.util.Arrays.asList("Sour","Balanced","Bitter","Liked","Sharp","Harsh/dry").contains(taste)){web.evaluateJavascript("window.tasteSaveFailed()",null);toast("Disconnect recording before saving taste");return;}
@@ -579,7 +606,17 @@ public final class MainActivity extends Activity {
                 });}
                 @android.webkit.JavascriptInterface public void save(String taste,String note){runOnUiThread(()->{if(detailWeb!=web||isFinishing())return;if(busy.get()){toast("Disconnect before editing notes");return;}if(note==null||note.length()>8000||taste==null||taste.length()>256){toast("Invalid tasting note");return;}worker.execute(()->{try{saveTaste(id,note,taste);runOnUiThread(()->{if(detailWeb==web)web.evaluateJavascript("window.noteSaved('Tasting note saved')",null);});}catch(Exception e){toast("Could not save tasting note");}});});}
             },"Companion");
-            FrameLayout host=new FrameLayout(this);host.setBackgroundColor(CompanionPalette.BACKGROUND);host.addView(web,new FrameLayout.LayoutParams(-1,-1));host.setOnApplyWindowInsetsListener((v,insets)->{host.setPadding(0,insets.getSystemWindowInsetTop(),0,insets.getSystemWindowInsetBottom());return insets;});setContentView(host);web.loadDataWithBaseURL("https://companion.invalid/",html,"text/html","UTF-8",null);
+            LinearLayout host=new LinearLayout(this);
+            host.setOrientation(LinearLayout.VERTICAL);
+            host.setBackgroundColor(BG);
+            host.setOnApplyWindowInsetsListener((v,insets)->{host.setPadding(0,insets.getSystemWindowInsetTop(),0,insets.getSystemWindowInsetBottom());return insets;});
+            LinearLayout header=pageHeader("Shot details",true);
+            header.setPadding(dp(16),dp(10),dp(16),0);
+            host.addView(header);
+            host.addView(web,new LinearLayout.LayoutParams(-1,0,1));
+            addTabBar(host,1);
+            setContentView(host);
+            web.loadDataWithBaseURL("https://companion.invalid/",html,"text/html","UTF-8",null);
         }catch(Exception e){toast("Shot details could not open: "+e.getMessage());show(true);}
     }
     private synchronized void saveTasteOnly(String id,String taste)throws Exception{saveTaste(id,currentShot(id,new JSONObject()).optString("notes"),taste);}
@@ -587,13 +624,14 @@ public final class MainActivity extends Activity {
 
     private void journal(){
         usageSummary(body);EditText search=new EditText(this);search.setSingleLine(true);search.setTextColor(FG);search.setHintTextColor(MUTED);search.setHint("Search coffee, notes or date");search.setText(journalQuery);body.addView(search);
+        body.addView(button("Share shots…",this::shareShots));
         actions(body,button(JournalBrowse.FILTERS[journalFilter]+" ▾",this::journalFilters),button(journalOldest?"Oldest ↑":"Newest ↓",()->{journalOldest=!journalOldest;show(true);}),button("⋯",()->LightDialogs.builder(this).setTitle("Journal").setItems(new String[]{"Forum sync","Clear search and filter"},(d,w)->{if(w==0)showForumPanel();else{journalQuery="";journalFilter=0;journalScrollY=0;show(true);}}).show()));
         LinearLayout results=new LinearLayout(this);results.setOrientation(LinearLayout.VERTICAL);body.addView(results);renderJournal(results);watchSearch(search,()->{journalQuery=search.getText().toString().trim();journalLimit=30;renderJournal(results);});
     }
     private void watchSearch(EditText field,Runnable changed){field.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int n){}public void onTextChanged(CharSequence s,int a,int b,int c){changed.run();}public void afterTextChanged(android.text.Editable e){}});}
     private void renderJournal(LinearLayout results){results.removeAllViews();JSONArray visible=JournalBrowse.select(shots,journalQuery,journalFilter,journalOldest);
         if(visible.length()==0)results.addView(text(shots.length()==0?"Your saved shots will appear here after recording.":"No matching shots. Try another search or clear the filter.",15,MUTED));
-        for(int n=0;n<Math.min(visible.length(),journalLimit);n++){JSONObject s=visible.optJSONObject(n);LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(12),dp(4),dp(12),dp(4));GradientDrawable bg=new GradientDrawable();bg.setColor(CompanionPalette.CARD);bg.setCornerRadius(dp(14));bg.setStroke(dp(1),CompanionPalette.LINE);card.setBackground(bg);LinearLayout.LayoutParams margin=new LinearLayout.LayoutParams(-1,-2);margin.topMargin=dp(10);results.addView(card,margin);
+        for(int n=0;n<Math.min(visible.length(),journalLimit);n++){JSONObject s=visible.optJSONObject(n);LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(12),dp(4),dp(12),dp(4));GradientDrawable bg=new GradientDrawable();bg.setColor(CompanionPalette.CARD);bg.setCornerRadius(dp(16));bg.setStroke(dp(2),CompanionPalette.CARD_BORDER);card.setBackground(bg);LinearLayout.LayoutParams margin=new LinearLayout.LayoutParams(-1,-2);margin.topMargin=dp(10);results.addView(card,margin);
             String stamp=JournalBrowse.localTime(s.optString("start_utc"));
             TextView coffeeName=text((s.optBoolean("favourite")?"★ ":"")+JournalBrowse.name(s),16,FG);coffeeName.setMaxLines(2);coffeeName.setEllipsize(android.text.TextUtils.TruncateAt.END);card.addView(coffeeName);
             card.addView(text(stamp+" · "+JournalBrowse.quality(s),11,JournalBrowse.review(s)?0xff966b2b:MUTED));
@@ -1101,7 +1139,7 @@ public final class MainActivity extends Activity {
     private void addQuickControls(LinearLayout recipeCard) {
         LinearLayout footer = new LinearLayout(this);
         footer.setOrientation(LinearLayout.VERTICAL);
-        footer.setPadding(0,dp(8),0,0);
+        footer.setPadding(0,dp(3),0,0);
         LinearLayout heading = new LinearLayout(this);
         heading.setGravity(Gravity.CENTER_VERTICAL);
         TextView caption=text("Next shot only",12,MUTED);
@@ -1349,7 +1387,13 @@ public final class MainActivity extends Activity {
             final TankMissingState tankState=new TankMissingState();
             final SteamReminderState steamState=new SteamReminderState();
             final CupReminderState cupState=new CupReminderState();if(recovering)cupState.skipInitialReminder();
-            Recorder recorder=new Recorder(new Recorder.Listener(){public void startSkipped(String reason){safeDiagnostic("brew_start_skipped",reason);runOnUiThread(()->{if(lastResult!=null)lastResult.setText(reason+". Recording stays connected for the next shot.");});}public void ground(GrindWorkflow.Result g){try{store.append("grinder-events.jsonl",JsonStore.grind(g));usage.grind(JsonStore.grind(g),recordingBag);recordScale.finished(g.settledDose);}catch(Exception e){throw new RuntimeException("Grind save failed",e);}}public void saved(Recorder.Shot s){try{JSONObject o=JsonStore.shot(s);ShotContext.attach(o,recordingRecipe,recordingBag,java.time.ZoneId.systemDefault());addShot(o);runOnUiThread(()->{savedRecordMessage=ShotAssessment.savedResult(o);refreshCompact();});diagnostic("shot_saved",s.complete?"complete":s.gaps.isEmpty()?"incomplete":"gapped");}catch(Exception e){throw new RuntimeException("Shot save failed",e);}}public void stopped(Recorder.Shot s){graphFrozen[0]=true;try{JSONObject ended=JsonStore.shot(s);runOnUiThread(()->{recordStoppedShot=ended;if(chart!=null)chart.shot(ended);});}catch(Exception e){safeDiagnostic("graph_stop",e.toString());}scheduleCapture(s.samples.get(0).utc);}},0.75);String exit="Disconnected";Throwable failure=null;
+            Recorder recorder=new Recorder(new Recorder.Listener(){
+                public void backflush(){saveDetectedBackflush("settled");}
+                public void groupFlush(Sample start,double seconds,double ml){
+                    try{maintenance.logSession("group_flush",seconds,ml,Instant.parse(start.utc));}
+                    catch(Exception e){throw new IllegalStateException("Group flush save failed",e);}
+                }
+                public void startSkipped(String reason){safeDiagnostic("brew_start_skipped",reason);runOnUiThread(()->{if(lastResult!=null)lastResult.setText(reason+". Recording stays connected for the next shot.");});}public void ground(GrindWorkflow.Result g){try{store.append("grinder-events.jsonl",JsonStore.grind(g));usage.grind(JsonStore.grind(g),recordingBag);recordScale.finished(g.settledDose);}catch(Exception e){throw new RuntimeException("Grind save failed",e);}}public void saved(Recorder.Shot s){try{JSONObject o=JsonStore.shot(s);ShotContext.attach(o,recordingRecipe,recordingBag,java.time.ZoneId.systemDefault());addShot(o);runOnUiThread(()->{savedRecordMessage=ShotAssessment.savedResult(o);refreshCompact();});diagnostic("shot_saved",s.complete?"complete":s.gaps.isEmpty()?"incomplete":"gapped");}catch(Exception e){throw new RuntimeException("Shot save failed",e);}}public void stopped(Recorder.Shot s){graphFrozen[0]=true;try{JSONObject ended=JsonStore.shot(s);runOnUiThread(()->{recordStoppedShot=ended;if(chart!=null)chart.shot(ended);});}catch(Exception e){safeDiagnostic("graph_stop",e.toString());}scheduleCapture(s.samples.get(0).utc);}},0.75);String exit="Disconnected";Throwable failure=null;
             try{log="session-"+System.currentTimeMillis()+".jsonl";store.pruneSessions(log);
                 SecurePairing pairing;
                 try {
@@ -1358,10 +1402,6 @@ public final class MainActivity extends Activity {
                     throw new IOException("Stored pairing could not be read. Pair Secure Link again in Tools.");
                 }
                 pairing.requireHost(target);
-                if (!pairing.pin.equals(cleaningMachinePin)) {
-                    cleaningState = new CleaningState();
-                    cleaningMachinePin = pairing.pin;
-                }
                 secureConnection = new SecureRecorderTransport(pairing.pin);
                 if (!running.get()) return;
                 secureConnection.connect(target, pairing.port, pairing.token);
@@ -1390,9 +1430,6 @@ public final class MainActivity extends Activity {
                         int tankEvent=tankState.accept(s.registers);
                         if(tankEvent!=0)store.append("diagnostics.jsonl",new JSONObject().put("utc",s.utc)
                             .put("event",tankEvent>0?"tank_removed":"tank_replaced").put("uptime",s.uptime).put("session",log));
-                        if (cleaningState.accept(s.registers, s.uptime)) {
-                            saveDetectedBackflush("settled");
-                        }
                         final long receivedAt=SystemClock.elapsedRealtime();final long queuedMs=nativeRow.optLong("delivery_queue_ns",0)/1000000;
                     if(Double.isFinite(previousUptime[0])&&s.uptime-previousUptime[0]>0.75){store.append("diagnostics.jsonl",new JSONObject().put("utc",Instant.now().toString()).put("event","sampling_gap").put("before_uptime",previousUptime[0]).put("after_uptime",s.uptime).put("duration_s",s.uptime-previousUptime[0]).put("native_read_duration_ms",nativeRow.getLong("read_duration_ns")/1e6).put("session",log));}
                     Recorder.State before=recorder.state;recorder.accept(s);boolean newShot=recorder.state==Recorder.State.RECORDING&&before!=Recorder.State.RECORDING;if(newShot)graphFrozen[0]=false;final boolean drawLive=!graphFrozen[0]&&s.active&&recorder.state==Recorder.State.RECORDING;final double observedBrewStart=recorder.startTime();
@@ -1406,7 +1443,6 @@ public final class MainActivity extends Activity {
                 new SecureArmStream(secureConnection).run(streamSink);
             }catch(Exception e){if(running.get()){failure=e;safeDiagnostic("recording_connection_failure",e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage()));exit=ConnectionRecovery.message(e);}else exit="Disconnected";}
             finally{
-                if (cleaningState.takePendingRun()) saveDetectedBackflush("recording session ended");
                 try{recorder.abort(exit);diagnostic("stopped",exit);}catch(Exception e){failure=new IOException("Could not save the interrupted recording",e);exit+="; saving incomplete record failed";}SecureRecorderTransport secure=secureConnection;if(secure!=null)secure.close();secureConnection=null;running.set(false);busy.set(false);final String message=exit;final Throwable endedFailure=failure;runOnUiThread(()->{
                 if(isFinishing()||isDestroyed())return;
                 if(generation!=connectionGeneration){if(!busy.get()&&!connectionRequested){show(false);status.setText("Disconnected");}return;}
@@ -1499,7 +1535,7 @@ public final class MainActivity extends Activity {
         if(credentials.configured())try{prior=credentials.load();}catch(Exception e){toast("Stored pairing cannot be read; enter a new pairing");}
         final SecurePairing saved=prior;
         LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.setPadding(dp(18),dp(8),dp(18),dp(8));
-        form.addView(text("Wake your Meraki and use the same home Wi-Fi. An installed Secure Link 0.2.0 service starts with the machine. For easiest setup use Three dots (⋯) > Machine connection > Pair this phone > Scan code or Import pairing file. This manual form accepts the full phone-pairing.json block below, or a fingerprint and key. Machine screenshots are not yet available over Secure Link.",13,MUTED));
+        form.addView(text("Wake your Meraki and use the same home Wi-Fi. An installed Secure Link 0.2.0 service starts with the machine. For easiest setup use the settings gear > Machine connection > Pair this phone > Scan code or Import pairing file. This manual form accepts the full phone-pairing.json block below, or a fingerprint and key. Machine screenshots are not yet available over Secure Link.",13,MUTED));
         EditText hostField=new EditText(this);hostField.setSingleLine(true);hostField.setHint("Meraki IP address");hostField.setText(saved==null?getPreferences(0).getString("host",""):saved.host);form.addView(hostField);
         EditText fingerprint=new EditText(this);fingerprint.setHint("Certificate fingerprint (64 characters)");fingerprint.setText(saved==null?"":saved.pin);fingerprint.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);fingerprint.setSaveEnabled(false);form.addView(fingerprint);
         EditText keyField=new EditText(this);keyField.setSingleLine(true);keyField.setHint(saved==null?"Pairing key":"Leave blank to keep saved key");keyField.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);keyField.setSaveEnabled(false);keyField.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);form.addView(keyField);
@@ -1627,7 +1663,7 @@ public final class MainActivity extends Activity {
         });
     }
 
-    private void exportLogs(){if(busy.get()){toast("Disconnect before exporting logs");return;}try{if(LogArchive.select(getFilesDir()).isEmpty()){toast("No recording logs yet");return;}}catch(Exception e){toast(e.getMessage());return;}Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip").putExtra(Intent.EXTRA_TITLE,"meraki-recording-logs-"+System.currentTimeMillis()+".zip");startActivityForResult(intent,3);}
+    private void sendToSupport(){if(busy.get()){toast("Disconnect before creating a support ZIP");return;}Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip").putExtra(Intent.EXTRA_TITLE,"meraki-support-"+System.currentTimeMillis()+".zip");startActivityForResult(intent,3);}
     private void confirmDelete(String id){if(busy.get()){toast("Disconnect before deleting a shot");return;}LightDialogs.builder(this).setTitle("Delete this shot?").setMessage("Remove this entry from your journal? This cannot be undone here. Raw recording logs are kept.").setNegativeButton("Cancel",null).setPositiveButton("Delete",(dialog,which)->worker.execute(()->{try{deleteShot(id);runOnUiThread(()->show(true));}catch(Exception e){toast("Could not delete shot: "+e.getMessage());}})).show();}
     private synchronized void deleteShot(String id)throws Exception{shots=store.delete(shots,id);}
 
@@ -1642,7 +1678,7 @@ public final class MainActivity extends Activity {
             worker.execute(()->{try{writeChosenShots(data.getData(),ids);}catch(Exception e){toast("Export failed: "+e.getMessage());}});
         }
         return;
-    }if(result!=RESULT_OK||data==null||data.getData()==null)return;worker.execute(()->{try{if(request==4){try(InputStream in=getContentResolver().openInputStream(data.getData())){recipes.importText(new String(readBounded(in,RecipeMediaStore.MAX_BACKUP_BYTES),StandardCharsets.UTF_8));}runOnUiThread(this::showRecipes);toast("Recipes imported; existing recipes retained");}else if(request==5){try(OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException("Cannot open destination");out.write(recipes.exportText().getBytes(StandardCharsets.UTF_8));}toast("Recipe backup saved");}else if(request==3){try(OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException("Cannot open destination");LogArchive.write(getFilesDir(),out);}toast("Recording logs exported");}else if(request==EXPORT_RECENT_SHOTS){writeRecentShots(data.getData());}else if(request==2){byte[] backupBytes=fullBackup().toString().getBytes(StandardCharsets.UTF_8);if(backupBytes.length>192*1024*1024)throw new IOException("Full backup exceeds supported import size");try(OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException("Cannot open backup destination");out.write(backupBytes);}toast("Backup saved");}else if(request==1){importShots(data.getData());}}catch(Exception e){toast("File operation failed: "+e.getMessage());}});}
+    }if(result!=RESULT_OK||data==null||data.getData()==null)return;worker.execute(()->{try{if(request==4){try(InputStream in=getContentResolver().openInputStream(data.getData())){recipes.importText(new String(readBounded(in,RecipeMediaStore.MAX_BACKUP_BYTES),StandardCharsets.UTF_8));}runOnUiThread(this::showRecipes);toast("Recipes imported; existing recipes retained");}else if(request==5){try(OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException("Cannot open destination");out.write(recipes.exportText().getBytes(StandardCharsets.UTF_8));}toast("Recipe backup saved");}else if(request==3){try(OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException("Cannot open destination");LogArchive.writeSupport(getFilesDir(),out,JournalBrowse.select(shots,"",0,false),maintenance.events(),BuildConfig.VERSION_NAME,UpdateNotices.prefs(this).getString("machine_build",""));}toast("Support ZIP saved");}else if(request==EXPORT_RECENT_SHOTS){writeRecentShots(data.getData());}else if(request==2){byte[] backupBytes=fullBackup().toString().getBytes(StandardCharsets.UTF_8);if(backupBytes.length>192*1024*1024)throw new IOException("Full backup exceeds supported import size");try(OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException("Cannot open backup destination");out.write(backupBytes);}toast("Backup saved");}else if(request==1){importShots(data.getData());}}catch(Exception e){toast("File operation failed: "+e.getMessage());}});}
     private static boolean portableString(String key){
         return key.equals("selected_recipe")||key.equals("bc_grinder_name")||key.equals("bc_method_name")
             ||key.matches("bc_bean_name_[0-9a-fA-F-]{36}")||key.equals("last_thing_sync");

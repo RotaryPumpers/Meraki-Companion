@@ -1,10 +1,10 @@
-# Meraki Companion 0.4.71 Beta 5.4
+# Meraki Companion 0.4.71 Beta 5.5
 
-Build 115 uses a local JDK 21. Set JAVA_HOME to that JDK and COMPANION_VISUALIZER_CLIENT_ID to the registered public client ID before running the Gradle build.
+Build 116 uses a local JDK 21. Set JAVA_HOME to that JDK and COMPANION_VISUALIZER_CLIENT_ID to the registered public client ID before running the Gradle build.
 
-Open this directory in Android Studio to build the app. The bundled APK is version code 115 and uses the same release certificate as public Beta 5.2.
+Open this directory in Android Studio to build the app. The bundled APK is version code 116 and uses the same release certificate as public Beta 5.2.
 
-- Care logs an observed backflush when the phone's recording session ends early or the machine's cleaning signal settles.
+- Care counts a backflush after the program ends and the machine stays idle for three seconds. High-flow group flushes without a grind in the previous two minutes appear under Care → Machine health → Group flush history.
 - Automatic entries count one program run across pump pulses that fall within the settling window.
 - Record shows **Waking your machine…** during automatic reconnect attempts.
 
@@ -22,6 +22,6 @@ Open this directory in Android Studio to build the app. The bundled APK is versi
 - Water amount choices are presented on two rows; “Other” remains a single word. The amount entry visibly identifies litres with an `L` suffix.
 - Water choices now distinguish **RO + minerals**, **RO (nothing added)**, **Distilled + minerals**, and **Distilled (nothing added)**. Existing `ro` and `distilled` values stay valid and display as “mineral status not recorded”, since earlier entries did not capture additive status.
 - Hardness prompts are shortened to **ppm (optional)** and **°dH (optional)**.
-- Care logs are phone-only; Companion does not operate valves, start cleaning programs, or change the machine. Recording-log ZIP export continues to include `maintenance-v1.json`.
+- Care logs are phone-only; Companion does not operate valves, start cleaning programs, or change the machine. Gear → Help & updates → Send to support includes a privacy-filtered copy of `maintenance-v1.json`.
 
-The existing Sage palette is retained: background `#F6F8F6`, white cards, dark green text, Sage accent, pale green highlights, and soft gray-green borders.
+The existing Sage palette is retained: background `#F6F8F6`, white cards, dark green text, Sage accent, pale green highlights, and 2dp copper card borders.

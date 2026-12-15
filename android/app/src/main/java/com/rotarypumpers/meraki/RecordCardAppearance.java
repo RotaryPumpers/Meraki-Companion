@@ -23,9 +23,9 @@ final class RecordCardAppearance {
  static final class CardDrawable extends Drawable{
   private final Bitmap photo;private final int color;private final float d;private final Paint paint=new Paint(3);private final Path clip=new Path();
   CardDrawable(Bitmap b,int c,float density){photo=b;color=c;d=density;}
-  public void draw(Canvas c){Rect r=getBounds();RectF box=new RectF(r);clip.reset();clip.addRoundRect(box,10*d,10*d,Path.Direction.CW);int save=c.save();c.clipPath(clip);paint.setColor(color);paint.setStyle(Paint.Style.FILL);c.drawRect(r,paint);
+  public void draw(Canvas c){Rect r=getBounds();RectF box=new RectF(r);clip.reset();clip.addRoundRect(box,16*d,16*d,Path.Direction.CW);int save=c.save();c.clipPath(clip);paint.setColor(color);paint.setStyle(Paint.Style.FILL);c.drawRect(r,paint);
    if(photo!=null){float scale=Math.max((float)r.width()/photo.getWidth(),(float)r.height()/photo.getHeight()),w=photo.getWidth()*scale,h=photo.getHeight()*scale;paint.setColor(Color.WHITE);c.drawBitmap(photo,null,new RectF(r.centerX()-w/2,r.centerY()-h/2,r.centerX()+w/2,r.centerY()+h/2),paint);paint.setColor(0xc9000000);c.drawRect(r,paint);}
-   c.restoreToCount(save);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(d);paint.setColor(0xffe2e8e3);c.drawRoundRect(new RectF(r.left+d/2,r.top+d/2,r.right-d/2,r.bottom-d/2),10*d,10*d,paint);paint.setStyle(Paint.Style.FILL);
+   c.restoreToCount(save);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2*d);paint.setColor(CompanionPalette.CARD_BORDER);c.drawRoundRect(new RectF(r.left+d,r.top+d,r.right-d,r.bottom-d),15*d,15*d,paint);paint.setStyle(Paint.Style.FILL);
   }
   public void setAlpha(int alpha){}public void setColorFilter(ColorFilter f){}public int getOpacity(){return PixelFormat.TRANSLUCENT;}
  }

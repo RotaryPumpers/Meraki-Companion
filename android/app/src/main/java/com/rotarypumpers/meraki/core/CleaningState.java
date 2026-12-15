@@ -1,42 +1,41 @@
 package com.rotarypumpers.meraki.core;
 
-/** Groups the cleaning signal's pulses into observed backflush program runs. */
+/** Distinguishes pump pauses inside a program from idle time between programs. */
 public final class CleaningState {
-    private static final double SETTLE_SECONDS = 90;
+    private boolean program, pulse, pause;
+    private int pulses;
+    private double idleSince = Double.NaN;
+    private double last = Double.NaN;
 
-    private double lastActive = Double.NaN;
-    private double lastSample = Double.NaN;
-    private boolean activeAtLastSample;
-    private boolean logged;
+    public static boolean active(int[] registers) { return registers[20] != 0; }
+    public boolean inProgram() { return program; }
 
-    public static boolean active(int[] registers) {
-        return registers[20] != 0;
-    }
-
-    /** Returns true once for a run that ends after the cleaning signal settles. */
-    public boolean accept(int[] registers, double uptime) {
-        boolean active = active(registers);
-        // The display provides a cleaning flag, not a run ID. Short gaps can be
-        // pump pauses. A reboot or a sustained idle period ends the observed run.
-        boolean ended = !Double.isNaN(lastActive)
-                && (uptime < lastSample || ((!active || !activeAtLastSample)
-                && uptime - lastActive >= SETTLE_SECONDS));
-        boolean log = ended && takePendingRun();
-        if (ended) {
-            lastActive = Double.NaN;
-            logged = false;
+    public boolean accept(int[] r, double time) {
+        if (time <= last || time-last > 3) reset();
+        last = time;
+        boolean brew = r[22]==1 || (r[33]&0x1000)!=0;
+        boolean ended=program && !Double.isNaN(idleSince) && time-idleSince>=3;
+        if(ended)reset();
+        if (!brew && !active(r)) {
+            if (Double.isNaN(idleSince)) idleSince=time;
+            if (time-idleSince < 3) return ended;
+            boolean completed=program;
+            reset();
+            return ended || completed;
         }
-        if (active) lastActive = uptime;
-        activeAtLastSample = active;
-        lastSample = uptime;
-        return log;
+        idleSince=Double.NaN;
+        boolean pumping=r[33]==0x1307 && r[52]>=900;
+        if (pumping && !pulse && (pulses==0 || pause)) {
+            pulses++;
+            pause=false;
+        }
+        if (r[33]==0x1101 || r[33]==0x3101) pause=true;
+        pulse=pumping;
+        program |= active(r) || pulses>=4;
+        return ended;
     }
 
-    /** Flush an observed run when the recording session closes before settling. */
-    public boolean takePendingRun() {
-        if (Double.isNaN(lastActive) || logged) return false;
-        // Retain the run boundary across a reconnect to avoid logging its tail again.
-        logged = true;
-        return true;
+    private void reset() {
+        program=false; pulse=false; pause=false; pulses=0; idleSince=Double.NaN;
     }
 }

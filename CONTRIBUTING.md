@@ -4,6 +4,8 @@ Owners can report problems and ask questions on the [Meraki Companion forum](htt
 
 When Jeff and Claude confirm a forum report is a bug, the builder checks for an existing GitHub issue. Open a matching issue if needed, label it `bug` or `known issue`, and link the forum post. Summarize the symptoms and reproduction steps. Omit names, serial numbers, IP addresses and MAC addresses from copied text and attachments.
 
+For either issue form, copy the Companion version from **gear › Help & updates** and attach the ZIP from **gear › Help & updates › Send to support**. The ZIP contains filtered troubleshooting data. **Gear › Backup & restore › Back up everything** creates a personal backup that can contain photos.
+
 ## Release workflow
 
 1. Keep each release’s fixes on one branch, such as `release/beta-5.5`. Open one pull request into `main`, titled `Beta 5.5 (build NNN)` with the actual version and build number.

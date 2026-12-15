@@ -5,6 +5,12 @@ body:
   - type: markdown
     attributes:
       value: "Owners can report on the [Meraki Companion forum](https://rotarypumpers.com/forums/meraki-companion/) without a GitHub account."
+  - type: input
+    id: companion-version
+    attributes:
+      label: "Companion version (gear › Help & updates)"
+    validations:
+      required: true
   - type: textarea
     id: problem
     attributes:
@@ -19,3 +25,8 @@ body:
       description: "Describe how you would use it."
     validations:
       required: true
+  - type: textarea
+    id: support-zip
+    attributes:
+      label: Support ZIP
+      description: "Attach the ZIP from gear › Help & updates › Send to support."

@@ -27,7 +27,34 @@ public final class LogArchive {
     public static void write(File directory,OutputStream output)throws IOException {
         List<File> selected=select(directory);
         if(selected.isEmpty())throw new IOException("No recording logs yet");
+        try(ZipOutputStream zip=new ZipOutputStream(output)){writeLogs(selected,zip);}
+    }
+
+    public static void writeSupport(File directory,OutputStream output,JSONArray newest,JSONArray care,
+                                    String appVersion,String displayVersion)throws IOException,JSONException {
         try(ZipOutputStream zip=new ZipOutputStream(output)){
+            writeLogs(select(directory),zip);
+            JSONArray recent=new JSONArray();
+            for(int i=0;i<Math.min(10,newest.length());i++)recent.put(project(newest.getJSONObject(i)));
+            entry(zip,"shots.json",recent.toString());
+            JSONArray events=new JSONArray();
+            for(int i=0;i<care.length();i++)events.put(project(care.getJSONObject(i)));
+            entry(zip,"care-events.json",events.toString());
+            JSONObject versions=new JSONObject().put("companion",appVersion.matches("[0-9]+[.][0-9]+[.][0-9]+-beta[.][0-9]+[.][0-9]+")?appVersion:"unknown")
+                .put("display",SecureArmStream.recognizesBuild(displayVersion)?displayVersion:"unknown")
+                .put("compatible_machine_payload","beta-0.2.5").put("installed_machine_payload","unknown").put("controller","unknown");
+            entry(zip,"versions.json",versions.toString());
+            entry(zip,"README.txt","Companion support report. Includes filtered recording logs, up to ten recent shots, Care events and version information. Times are retained for diagnosis. Unknown versions were not reported by the machine. Send this ZIP privately through the forum.");
+        }
+    }
+
+    private static void entry(ZipOutputStream zip,String name,String value)throws IOException {
+        zip.putNextEntry(new ZipEntry(name));
+        zip.write(value.getBytes(StandardCharsets.UTF_8));
+        zip.closeEntry();
+    }
+
+    private static void writeLogs(List<File> selected,ZipOutputStream zip)throws IOException {
             for (File file : selected) {
                 zip.putNextEntry(new ZipEntry(file.getName()));
                 try (BufferedReader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
@@ -45,7 +72,6 @@ public final class LogArchive {
                 }
                 zip.closeEntry();
             }
-        }
     }
 
     // Project only known telemetry. Unknown fields and free-form messages may contain
@@ -57,7 +83,7 @@ public final class LogArchive {
         "native_delivery_queue_ns previous_phone_delivery_ns previous_phone_processing_ns " +
         "phone_interarrival_ns previous_ack_wait_ns before_uptime after_uptime duration_s " +
         "native_read_duration_ms duration_estimate_s dose_setting_g cup_movement_detected settled_dose_g " +
-        "enabled pressure_choice duration_setting_s cycles ml amount_g amount_l interrupted " +
+        "settled_yield_g boiler_start_c complete finished enabled pressure_choice duration_setting_s cycles ml amount_g amount_l interrupted " +
         "hardness_dh hardness_ppm days shots flow_fault_active");
     private static final Set<String> TIMES = words("utc received_utc start_utc end_utc snoozed_until");
     private static final Set<String> GROUPS = words("profile reminders backflush descale preferences");
@@ -65,7 +91,7 @@ public final class LogArchive {
     private static final Set<String> VALUES = words(
         "metadata sample rp-display-cache-v1 paired_tls display_cache arm_display_cache auto manual " +
         "motor_command_and_grinder_scale preceding_grind_within_300_seconds water hot_water steam " +
-        "tank_removed tank_replaced water_low water_low_cleared sampling_gap no_water_flow backflush descale " +
+        "group_flush tank_refill tank_removed tank_replaced water_low water_low_cleared sampling_gap no_water_flow backflush descale " +
         "secure_transport arm_stream_started shot_saved stopped backflush_detected backflush_log_failed " +
         "brew_start_skipped flow_fault_history_failed graph_stop home_appearance recipe_apply " +
         "recipe_step_result recording_connection_failure screen_save_failed water_session_failed");
@@ -105,7 +131,7 @@ public final class LogArchive {
                 out.put(key, project((JSONObject)value));
             } else if (value instanceof JSONArray) {
                 JSONArray items = (JSONArray)value;
-                if (key.equals("events") || key.equals("health")) {
+                if (key.equals("events") || key.equals("health") || key.equals("samples")) {
                     JSONArray safe = new JSONArray();
                     for (int i = 0; i < items.length(); i++) {
                         JSONObject row = items.optJSONObject(i);

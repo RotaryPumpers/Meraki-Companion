@@ -10,6 +10,35 @@ import java.util.zip.*;
 import static org.junit.Assert.*;
 
 public class SupportLogPrivacyTest {
+    @Test public void completeSupportZipUsesAllowlistForEveryFile() throws Exception {
+        Path dir=Files.createTempDirectory("support-bundle");
+        JSONObject sample=new JSONObject().put("weight_g",36).put("host","network-secret");
+        JSONObject shot=new JSONObject().put("settled_yield_g",36).put("notes","owner-secret")
+            .put("recipe",new JSONObject().put("record_photo","photo-secret"))
+            .put("samples",new JSONArray().put(sample));
+        JSONArray shots=new JSONArray();
+        for(int i=0;i<12;i++)shots.put(shot);
+        JSONArray care=new JSONArray().put(new JSONObject().put("kind","group_flush").put("id","care-secret"));
+        Files.write(dir.resolve("session-123.jsonl"),sample.toString().getBytes(StandardCharsets.UTF_8));
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+        LogArchive.writeSupport(dir.toFile(),bytes,shots,care,"0.4.71-beta.5.5","1.1.1-70");
+        Set<String> names=new HashSet<>();
+        try(ZipInputStream zip=new ZipInputStream(new ByteArrayInputStream(bytes.toByteArray()))){
+            for(ZipEntry e;(e=zip.getNextEntry())!=null;){
+                names.add(e.getName());
+                String text=new String(zip.readAllBytes(),StandardCharsets.UTF_8);
+                assertFalse(text.contains("-secret"));
+                if(e.getName().equals("shots.json")){
+                    JSONArray result=new JSONArray(text);
+                    assertEquals(10,result.length());
+                    assertEquals(36,result.getJSONObject(0).getJSONArray("samples").getJSONObject(0).getInt("weight_g"));
+                }
+                if(e.getName().equals("versions.json"))assertEquals("1.1.1-70",new JSONObject(text).getString("display"));
+                if(e.getName().equals("care-events.json"))assertEquals("group_flush",new JSONArray(text).getJSONObject(0).getString("kind"));
+            }
+        }
+        assertEquals(Set.of("shots.json","care-events.json","README.txt","versions.json","session-123.jsonl"),names);
+    }
     @Test public void sanitizedArchivePreservesTimesAndMeasurements() throws Exception {
         Path dir = Files.createTempDirectory("support-export");
         String time = "2000-01-01T00:00:12.345Z";

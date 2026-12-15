@@ -12,12 +12,48 @@ public final class Recorder {
         public double startLo,startHi,stopLo,stopHi;public boolean stopped,complete,finished;public String reason;public Double yield;
         public Double duration(){return stopped?(stopLo+stopHi-startLo-startHi)/2:null;}
     }
-    public interface Listener {void saved(Shot s);default void stopped(Shot s){} default void ground(GrindWorkflow.Result g){} default void startSkipped(String reason){} default void cleaning(boolean active,Sample at){}}
+    public interface Listener {void saved(Shot s);default void stopped(Shot s){} default void ground(GrindWorkflow.Result g){} default void startSkipped(String reason){} default void backflush(){} default void groupFlush(Sample start,double seconds,double ml){} default void cleaning(boolean active,Sample at){}}
     private final GrindWorkflow workflow=new GrindWorkflow();
     private final double gapLimit;private final Listener listener;private Sample previous;private int idleCount;private double unchanged;private Shot shot;private boolean tarePending;
     private final Set<Integer> pendingE1=new LinkedHashSet<>();
     private boolean pendingFault;private Sample pendingStart;private double pendingLo;private int preTareSamples;private boolean cleaningActive;
     public static final double AUTO_TARE_LIMIT_S=1.5;
+    private CleaningState cleaningProgram=new CleaningState();
+    private Sample pourStart;
+    private double lastGrind=Double.NEGATIVE_INFINITY, volume;
+    private final List<Integer> pourRates=new ArrayList<>();
+    private boolean flushCandidate;
+
+    private boolean observePour(Sample sample){
+        if(GrindWorkflow.grinding(sample))lastGrind=sample.uptime;
+        if(previous==null)return false;
+        double dt=sample.uptime-previous.uptime;
+        if(pourStart!=null){
+            volume+=dt*previous.registers[52]/100.0;
+            if(dt>gapLimit)flushCandidate=false;
+        }
+        if(sample.active && !previous.active){
+            pourStart=sample;
+            volume=0;
+            pourRates.clear();
+            flushCandidate=dt<=gapLimit && sample.uptime-lastGrind>120;
+        }
+        if(pourStart==null)return false;
+        if(sample.active){
+            flushCandidate &= sample.drive && !GrindWorkflow.grinding(sample) && !cleaningProgram.inProgram();
+            pourRates.add(sample.registers[52]);
+            return false;
+        }
+        Sample start=pourStart;
+        pourStart=null;
+        double seconds=sample.uptime-start.uptime;
+        if(!flushCandidate || seconds<2 || pourRates.isEmpty())return false;
+        Collections.sort(pourRates);
+        int n=pourRates.size();
+        if(pourRates.get((n-1)/2)+pourRates.get(n/2)<=1000)return false;
+        listener.groupFlush(start,seconds,volume);
+        return true;
+    }
     public double startTime(){return shot==null?Double.NaN:(shot.startLo+shot.startHi)/2;}
     public double grindElapsed(){return workflow.elapsed();}
     private void skipStart(String reason){pendingStart=null;preTareSamples=0;state=State.WAITING;idleCount=0;listener.startSkipped(reason);}
@@ -26,7 +62,7 @@ public final class Recorder {
     public Recorder(Listener listener){this(listener,3.5);}
     public Recorder(Listener listener,double gapLimit){if(!Double.isFinite(gapLimit)||gapLimit<=0)throw new IllegalArgumentException("Invalid gap limit");this.listener=listener;this.gapLimit=gapLimit;}
     public boolean hasGaps(){return shot!=null&&!shot.gaps.isEmpty();}
-    public void abort(String reason){workflow.reset();cleaningActive=false;if(shot!=null)finish(false,reason);state=State.WAITING;previous=null;idleCount=0;unchanged=0;tarePending=false;pendingStart=null;preTareSamples=0;}
+    public void abort(String reason){workflow.reset();cleaningProgram=new CleaningState();pourStart=null;lastGrind=Double.NEGATIVE_INFINITY;cleaningActive=false;if(shot!=null)finish(false,reason);state=State.WAITING;previous=null;idleCount=0;unchanged=0;tarePending=false;pendingStart=null;preTareSamples=0;}
     private void finish(boolean finished,String reason){Shot done=shot;shot=null;done.finished=finished;done.complete=finished&&done.gaps.isEmpty();done.reason=reason+(done.gaps.isEmpty()?"":"; sampling gaps present — missing data was not reconstructed");if(finished){int n=done.samples.size();double[] tail={done.samples.get(n-3).weight,done.samples.get(n-2).weight,done.samples.get(n-1).weight};Arrays.sort(tail);done.yield=tail[1];}state=State.WAITING;idleCount=0;listener.saved(done);}
     public void accept(Sample x){
         if(previous!=null){double dt=x.uptime-previous.uptime;
@@ -38,12 +74,19 @@ public final class Recorder {
             }
             unchanged=Arrays.equals(x.registers,previous.registers)?unchanged+dt:0;if(unchanged>=10)throw new IllegalArgumentException("Telemetry freshness uncertain");}
         if(shot!=null && x.registers[34]!=0)shot.e1Codes.add(x.registers[34]);
-        boolean cleaning=CleaningState.active(x.registers);
+        if(cleaningProgram.accept(x.registers,x.uptime))listener.backflush();
+        boolean groupFlush=observePour(x);
+        boolean cleaning=CleaningState.active(x.registers) || (x.active && cleaningProgram.inProgram());
+        if(groupFlush){
+            shot=null;pendingStart=null;tarePending=false;idleCount=1;
+            state=State.WAITING;previous=x;return;
+        }
         if(cleaning!=cleaningActive){
             cleaningActive=cleaning;
             listener.cleaning(cleaning,x);
         }
         if(cleaning){
+            if(shot!=null && !CleaningState.active(x.registers))shot=null;
             if(shot!=null)finish(false,"Cleaning program started");
             workflow.reset();
             pendingStart=null;

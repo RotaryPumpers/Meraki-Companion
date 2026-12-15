@@ -52,7 +52,7 @@ final class MaintenanceStore {
             String id = event.getString("id"), kind = event.getString("kind");
             Instant.parse(event.getString("utc"));
             if (!ids.add(id) || id.length() > 100) throw new IOException("Invalid maintenance event ID");
-            if (!kind.equals("backflush") && !kind.equals("descale") && !kind.equals("water") && !kind.equals("tank_refill") && !kind.equals("no_water_flow") && !kind.equals("tank_removed") && !kind.equals("steam") && !kind.equals("hot_water"))
+            if (!kind.equals("backflush") && !kind.equals("descale") && !kind.equals("water") && !kind.equals("tank_refill") && !kind.equals("no_water_flow") && !kind.equals("tank_removed") && !kind.equals("group_flush") && !kind.equals("steam") && !kind.equals("hot_water"))
                 throw new IOException("Unknown maintenance event type");
             if (event.optString("source", "manual").length() > 24) throw new IOException("Invalid event source");
             if (kind.equals("backflush")) {
@@ -158,7 +158,7 @@ final class MaintenanceStore {
 
     synchronized void logSession(String kind,double duration,double volume,Instant at) throws Exception {
         JSONObject event=new JSONObject().put("kind",kind).put("source","auto").put("duration_s",duration);
-        if(kind.equals("hot_water"))event.put("ml",volume);
+        if(kind.equals("hot_water")||kind.equals("group_flush"))event.put("ml",volume);
         append(event,at);
     }
 
