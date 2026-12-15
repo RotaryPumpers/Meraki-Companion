@@ -4,7 +4,7 @@ The Meraki display has an open service port with no password. Put the machine on
 
 **Beta 5.5, build 116** for Meraki display 1.1.1-70.
 
-[Download build 116](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.5). Extract the kit ZIP and open **START-HERE.md**.
+[Download build 116](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.5). Build 116 contains the Android app. The Mac setup ZIP is on the [Beta 5.4 release](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.4).
 
 **Already running a public Beta 5.x setup?** Install the new APK over the old one; no Mac setup needed. Your shots, recipes and pairing are kept. Companion and Meraki+ cannot run at the same time yet.
 
@@ -22,9 +22,9 @@ The Meraki display has an open service port with no password. Put the machine on
 
 Open the new APK on your phone and choose **Update**. You keep your journal, machine installation and pairing. No Mac setup is needed.
 
-If you installed with the 5.2 Owner Test kit, run this kit's Mac setup and choose **1 Install** to update the machine, then **2 Pair phone**.
+If you installed with the 5.2 Owner Test kit, run the Mac setup from the [Beta 5.4 release](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.4) and choose **1 Install** to update the machine, then **2 Pair phone**.
 
-## Kit files
+## Beta 5.4 Mac kit files
 
 - `Mac/`
 - `SHA256SUMS`

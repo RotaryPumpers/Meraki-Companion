@@ -13,9 +13,9 @@
 
 **Meraki Companion** is an independent Android app for Meraki espresso owners. Follow an extraction as it happens, replay and compare your shots, and keep the recipe and tasting notes together so you can dial in your next cup.
 
-## Beta 5.5 kit for Meraki display 1.1.1-70
+## Beta 5.5 for Meraki display 1.1.1-70
 
-[Download Beta 5.5 (build 116)](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.5). Open **START-HERE.md** in the kit. Build 116 includes the signed Android app, Mac setup, Secure Link, the removal tool and source.
+[Download Beta 5.5 (build 116)](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.5). Build 116 is an app-only release.
 
 **Installed Companion?** Let us know how it went in the [Meraki Companion forum](https://rotarypumpers.com/forums/meraki-companion/):
 your machine, your phone, and anything that didn't work. It helps us know who's using it and what to fix next.
@@ -25,7 +25,7 @@ your machine, your phone, and anything that didn't work. It helps us know who's 
 ### Compatibility
 
 - The installer targets US 110 V Meraki machines with controller firmware **5.1.4** and display software **1.1.1-70**. Start with **6 Check compatibility** and keep the verified recovery backup.
-- The 5.5 installer requires display **1.1.1-70**. If your machine is still on 1.1.1-69, update the display before using the installer.
+- The Mac installer requires display **1.1.1-70**. If your machine is still on 1.1.1-69, update the display before using the installer.
 
 ### What's new
 
@@ -42,7 +42,7 @@ you'd rather change the machine's own interface, check it out.
 
 ## Beta Test Kit
 
-**Build 116 · 0.4.71-beta.5.5.** Extract the complete ZIP and open **START-HERE.md**.
+**Build 116 · 0.4.71-beta.5.5.** Install the signed APK on your phone. The Mac setup ZIP for new installations is on the [Beta 5.4 release](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.4).
 
 **What you need:** a US 110 V Meraki (controller 5.1.4, display 1.1.1-70), a Mac, and an Android phone on the same home network.
 
@@ -59,7 +59,7 @@ For setup menus, owner test results and known limitations, see the **[Beta Test 
 
 ## Contents
 
-- [Beta 5.5 kit](#beta-55-kit-for-meraki-display-111-70)
+- [Beta 5.5](#beta-55-for-meraki-display-111-70)
 - [Beta Test Kit](#beta-test-kit)
 - [Demo videos](#demo-videos)
 - [Features](#features)
@@ -98,7 +98,7 @@ See the [full feature reference](docs/FEATURES.md) for details, optional integra
 
 ## Quick start
 
-1. Open **START-HERE.md** in the downloaded kit to install the app and set up live recording. To build from source, see the [Android build instructions](android/README.md#build).
+1. Install the Beta 5.5 APK on your Android phone. To build from source, see the [Android build instructions](android/README.md#build).
 2. Open **Recipes** to create your first recipe. To try the graphs and replay offline, import compatible shot or journal JSON. Manual shot entry is planned.
 3. If your machine already has a compatible Secure Link setup, open **Machine connection** and scan its pairing QR code. Then open **Record** and pull a shot.
 
@@ -151,7 +151,7 @@ See the [Beanconqueror overview](docs/screenshots/beanconqueror-overview.webp) a
 
 Companion’s optional machine integration adds a background service and makes a reversible startup change. It preserves the original Meraki display executable and MCU firmware.
 
-The Beta Test Kit includes the machine setup and removal tools. The owner verified compatibility checks, installation, pairing, removal, and reinstall on display 1.1.1-70. See the [owner testing and setup notes](BETA-TEST-KIT.md).
+The [Beta 5.4 release](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.4) includes the machine setup and removal tools. The owner verified compatibility checks, installation, pairing, removal, and reinstall on display 1.1.1-70. See the [owner testing and setup notes](BETA-TEST-KIT.md).
 
 ## Troubleshooting
 
@@ -187,7 +187,7 @@ Companion’s original source is licensed under the [Mozilla Public License 2.0]
 > [!WARNING]
 > **Read this before connecting Companion to an espresso machine.** Companion is experimental community software. It can apply supported recipe settings when connected to a compatible machine service. Keep the machine’s own controls available and check its settings before brewing.
 
-- **Know what this preview includes.** The repository contains the Android source and build instructions. The separate [Beta Test Kit](#beta-test-kit) includes the Android APK and experimental Mac machine installer. The shot journal and recipe library work offline. Live recording requires a compatible Secure Link installation. Read [Machine setup and recovery](#machine-setup-and-recovery) before installing.
+- **Know what this preview includes.** The repository contains the Android source and build instructions. The [Beta 5.4 release](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.4) contains the experimental Mac setup ZIP. The shot journal and recipe library work offline. Live recording requires a compatible Secure Link installation. Read [Machine setup and recovery](#machine-setup-and-recovery) before installing.
 - **Know what changes on the machine.** Companion’s optional machine integration adds a background service and makes a reversible startup change. It preserves the original Meraki display executable and MCU firmware. Applying a recipe can change supported settings on a paired machine. Verify the settings on the machine before using them.
 - **Respect heat, pressure, and electrical hazards.** Follow the manufacturer’s operating and service instructions. Keep the enclosure closed during ordinary setup and use. If a fault requires internal access, stop and contact a qualified technician.
 - **Prepare for data loss or recovery.** Export the journal and recipes you want to keep before changing builds. Keep any machine recovery backup private and available before attempting machine-side changes. Incompatible software, interrupted updates, or storage failure can leave a setup unusable. Recovery and data preservation are not guaranteed.
