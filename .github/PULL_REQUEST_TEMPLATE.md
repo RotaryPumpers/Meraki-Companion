@@ -15,6 +15,7 @@
 - [ ] Tests
 - [ ] Lint
 - [ ] Kit and APK checksums
-- [ ] Phone checks
+- [ ] Phone checks, including the version shown under **gear › Help & updates**
+- [ ] Verify the ZIP from **gear › Help & updates › Send to support** and the paths **Back up everything**, **Restore from backup** and **Shots › Share shots…**.
 
 <!-- Record results and any outstanding checks here. -->

@@ -1,3 +1,6 @@
-MERAKI COMPANION 0.4.70 BETA 5.3
+MERAKI COMPANION 0.4.71 BETA 5.5 (BUILD 116)
 
-Open this directory in Android Studio to build the app. See START-HERE.md at the root of the kit for installation and upgrade instructions. The bundled APK uses version code 106 and the public release signer.
+Open this directory in Android Studio to build the app. Build 116 is an app-only update signed with the public release key. Open the APK on your phone and choose Update to keep your journal and pairing.
+
+The Mac setup ZIP for new installations is on the Beta 5.4 release page:
+https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.4

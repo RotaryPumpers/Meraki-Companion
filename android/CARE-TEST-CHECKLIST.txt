@@ -8,7 +8,7 @@ Phone-side record checks only. No Meraki connection or machine action is require
 4. Confirm the hardness prompts read “ppm (optional)” and “°dH (optional)” without clipping. Save and reopen My water to confirm values persist.
 5. Tap Log water. Confirm the amount field visibly shows litres and the five amount choices are laid out in two rows with “Other” unbroken. Try each preset and Other; confirm the selected values are reasonable.
 6. Save a clearly labeled test water entry. Open Water history and confirm type, additive and volume are readable. Existing 0.4.64 RO/Distilled history should be identified as mineral status not recorded.
-7. Force-close and reopen the app. Confirm the profile and Care history remain. Export recording logs and confirm maintenance-v1.json is included.
+7. Force-close and reopen the app. Confirm the profile and Care history remain. Choose Send to support and confirm maintenance-v1.json is included.
 8. Delete only the test entry from Water history.
 
 Report any clipped labels, wrong unit, incorrect preset amount, lost profile/history, or issue updating in place. No new settings are written to the Meraki. Automatic machine-event detection, boiler health measurements, scale-load/descale predictions and notifications remain outside this private update.

@@ -67,7 +67,7 @@ final class MaintenancePage {
 
     private LinearLayout card(LinearLayout parent){
         LinearLayout box=new LinearLayout(activity);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(14),dp(10),dp(14),dp(12));
-        GradientDrawable bg=new GradientDrawable();bg.setColor(CompanionPalette.CARD);bg.setCornerRadius(dp(12));bg.setStroke(dp(1),CompanionPalette.LINE);box.setBackground(bg);
+        GradientDrawable bg=new GradientDrawable();bg.setColor(CompanionPalette.CARD);bg.setCornerRadius(dp(16));bg.setStroke(dp(2),CompanionPalette.CARD_BORDER);box.setBackground(bg);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(9);parent.addView(box,lp);return box;
     }
     private Button button(String label,Runnable run,boolean primary){
@@ -166,6 +166,7 @@ final class MaintenancePage {
         box.addView(heatMessage);
         heatGraph=new HeatGraph(activity);
         box.addView(heatGraph,new LinearLayout.LayoutParams(-1,-2));
+        box.addView(button("Group flush history",()->history("group_flush"),false));
         box.addView(button("Flow fault history",()->history("no_water_flow"),false));
         buttons(box,button("Hot-water history",()->history("hot_water"),false),button("Steam history",()->history("steam"),false));
     }
@@ -263,6 +264,7 @@ final class MaintenancePage {
         if(kind.equals("backflush"))return "Backflush · "+e.optInt("cycles")+" cycles\n"+at;
         if(kind.equals("tank_removed"))return "Tank removed · "+("shot".equals(e.optString("activity"))?"shot stopped":"hot water stopped by the machine")+String.format(Locale.US," · %.1f s · %.1f g · ",e.optDouble("duration_s"),e.optDouble("amount_g"))+at;
         if(kind.equals("no_water_flow"))return "No water flow · "+at;
+        if(kind.equals("group_flush"))return "Group flush · "+Math.round(e.optDouble("duration_s"))+" s · "+Math.round(e.optDouble("ml"))+" ml · "+at;
         if(kind.equals("steam")||kind.equals("hot_water"))return (kind.equals("steam")?"Steam":e.optBoolean("interrupted")?"Hot water · interrupted":"Hot water")+" · "+Math.round(e.optDouble("duration_s"))+" s"+(kind.equals("steam")?"":" · "+Math.round(e.optDouble("ml"))+" ml")+" · "+at;
         if(kind.equals("descale"))return "Descale · manually logged\n"+at;
         if(kind.equals("water"))return "Water · "+String.format(Locale.US,"%.2f L",e.optDouble("amount_l"))+" · "+waterLabel(e.optString("water"))+(e.optString("product").isEmpty()?"":" · "+e.optString("product"))+"\n"+at;

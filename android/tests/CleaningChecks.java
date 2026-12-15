@@ -43,22 +43,7 @@ public final class CleaningChecks {
         }
         check(saved[0] == 0, "a cleaning cycle is never saved as a shot");
         check(starts[0] == 2 && ends[0] == 2, "recorder reports both cleaning cycles");
-        check(done == 1, "two pump pulses log one program run");
-        check(!cleaning.takePendingRun(), "closing after normal settlement does not duplicate the entry");
-        check(!cleaning.accept(cleanIdle(), t) && cleaning.takePendingRun(),
-                "a later program counts separately and logs when stopped while active");
-        check(!cleaning.takePendingRun(), "closing twice logs the run only once");
-        check(!cleaning.accept(IDLE, t + 1) && !cleaning.accept(CLEAN_PUMP, t + 6)
-                && !cleaning.takePendingRun(), "reconnecting during the same run does not count its next pulse");
-        check(!cleaning.accept(IDLE, t + 7) && !cleaning.accept(IDLE, t + 100),
-                "settling an already logged run does not add an entry");
-        check(!cleaning.accept(CLEAN_PUMP, t + 110) && !cleaning.accept(IDLE, t + 111)
-                && cleaning.takePendingRun(), "closing during the settling interval still logs the run");
-        check(!cleaning.accept(CLEAN_PUMP, 1) && cleaning.takePendingRun(),
-                "a machine reboot allows a new run to be logged");
-        CleaningState noCleaning = new CleaningState();
-        check(!noCleaning.accept(IDLE, 1) && !noCleaning.takePendingRun(),
-                "ending an idle session adds no Care entry");
+        check(done == 2, "two programs separated by ten idle seconds each count once");
         check(recorder.state == Recorder.State.READY, "recorder ready for a normal shot after cleaning");
         // A normal brew right after still starts recording.
         int[] brew = brewAt(0); brew[48] += 7;

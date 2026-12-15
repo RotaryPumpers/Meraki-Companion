@@ -1,5 +1,13 @@
 # Meraki Companion changelog
 
+## Beta 5.5 · build 116 · December 15, 2026
+
+- Copper cards, shared gear navigation and grouped Shot details. Taste & favourites shows the comparison when matching favourites exist.
+- Backflush programs settle after three idle seconds. High-flow group flushes without a recent grind go to Care.
+- Backup & restore contains Back up everything and Restore from backup. Shots has Share shots…. Help & updates has Send to support for one private troubleshooting ZIP.
+- Machine side unchanged (beta-0.2.5). Pixel checks passed for group flush history, favourite comparisons, the menus and the support ZIP.
+
+
 ## Beta 5.4 · build 115
 
 Visualizer sign-in passed on Pixel. The machine payload is identical to public Beta 5.3.
@@ -14,7 +22,7 @@ The Android build uses Java 21. Android backup and device transfer exclude Compa
 
 - Record keeps a readable chart after saving a shot. The saved weight, time and yield comparison appear in the Brew scale card. A short viewport can scroll.
 - The four controls in the recipe card change the next shot. Pre-infusion asks for confirmation. The restore waits for 30 idle seconds after brewing or steaming, with a reconnect fallback. A second shot shows when its override is still active.
-- The ⋯ menu groups connections, sharing, backups, help and advanced settings. Recording logs for support are under Help & updates. Manual Secure Link pairing is under Advanced.
+- The gear menu groups connections, sharing, backups, help and advanced settings. Recording logs for support are under Help & updates. Manual Secure Link pairing is under Advanced.
 - Machine replacement keeps the journal, saves previous periods and restarts shot and grind counters with a 24-hour undo. Pairing a different machine offers the reset.
 - Machine health freezes the three curves at Ready, dates the saved trace and marks late connections. The graph uses a fixed 20–130 °C axis. Shot details show boiler temperature at start to one decimal.
 - Removing the tank during hot water or a shot marks the entry as interrupted. Flow fault history shows the time, elapsed pour and measured cup weight. Tank removal while idle stays out of the history.
@@ -52,7 +60,7 @@ This history covers the Android app and the separate Mac setup package. Earlier 
 - Fixed a launch crash when Android required network-state permission for the background update check.
 
 - Journal import accepts weight-only MerakiThing shots from the phone and Pi. It skips malformed or already saved shots and reports how many it imported and skipped.
-- Export journal now offers **Choose shots…** with newest shots first. Shot details also offers **Export this shot**.
+- Shots → Share shots… offers **Choose shots…** with newest shots first. Shot details also offers **Export this shot**.
 
 - Android 0.4.69, version code 103. Uses the Beta 5.2 release signing certificate and the same machine payload.
 

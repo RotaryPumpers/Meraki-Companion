@@ -7,5 +7,6 @@ final class CompanionPalette {
     static final int ACCENT=0xff2e7a52, SAGE=0xff90b7a2;
     static final int PALE=0xffe7f2eb, DARK_GREEN=0xff1f5a3b;
     static final int WARNING=0xff966b2b, DANGER=0xffb6524b;
+    static final int CARD_BORDER = 0xffb87333;
     private CompanionPalette() {}
 }

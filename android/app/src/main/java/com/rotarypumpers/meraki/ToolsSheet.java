@@ -28,7 +28,9 @@ final class ToolsSheet {
         content=new LinearLayout(owner);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(20),dp(16),dp(20),dp(16));
-        content.setBackground(surface(Color.WHITE,20));
+        GradientDrawable card = surface(Color.WHITE,16);
+        card.setStroke(dp(2), CompanionPalette.CARD_BORDER);
+        content.setBackground(card);
         if(parent!=null){
             footer("‹ Back",CompanionPalette.ACCENT,parent);
             dialog.setOnCancelListener(d->parent.run());

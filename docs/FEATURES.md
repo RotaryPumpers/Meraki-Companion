@@ -1,6 +1,6 @@
 # Meraki Companion feature reference
 
-**Version covered:** Meraki Companion Beta 5.4 (Android 0.4.71, build 115). This reference follows the app's screens and tools. [Build instructions and validation results](../android/README.md)
+**Version covered:** Meraki Companion Beta 5.5 (Android 0.4.71, build 116). This reference follows the app's screens and tools. [Build instructions and validation results](../android/README.md)
 
 ## Contents
 
@@ -22,10 +22,10 @@
 
 ## Getting started and pairing
 
-- Four main screens give you direct access to **Record**, **Shots**, **Recipes**, and **Care**. The three-dot menu opens Machine connection, Share & sync, Backup & restore, Help & updates, and Advanced.
+- Four main screens give you direct access to **Record**, **Shots**, **Recipes**, and **Care**. The gear menu opens Machine connection, Share & sync, Backup & restore, Help & updates, and Advanced.
 - Use Android 8.0 or later. Build and emulator instructions are in the [Android project notes](../android/README.md).
 - Browse imported shots, review graphs, replay recordings, write tasting notes, manage recipes and bags, and work with local files without connecting to a machine.
-- For live recording, use a compatible machine-side **Secure Link** service on the same local Wi-Fi as the phone. The [Beta 5.4 kit](../BETA-TEST-KIT.md) includes the Mac installer for supported Meraki machines on display 1.1.1-70.
+- For live recording, use a compatible machine-side **Secure Link** service on the same local Wi-Fi as the phone. The [Beta 5.4 release](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.4) includes the Mac installer for supported Meraki machines on display 1.1.1-70.
 - Pair by scanning a machine pairing QR code, importing the phone pairing JSON, pasting the full pairing block, or entering the machine address, certificate fingerprint, and pairing key manually. Update the local machine address or forget the pairing and pair again. Your local shots and recipes stay on the phone when you forget a machine pairing.
 - Companion checks the machine certificate and recorder identity before accepting live data. Transient connection failures can trigger a limited foreground retry sequence with a **Waking your machine…** message and a Cancel action. You can also reconnect manually.
 - **Getting started**, **Recording details**, and **App notes** explain the workflow, saved settings results, and what the displayed measurements mean.
@@ -99,22 +99,21 @@
 
 - Follow brew boiler, group head and steam boiler temperatures. The last heat-up graph and time to Ready stay available after restart. Removing the tank mid-pour marks the shot or hot-water entry as interrupted and adds a Flow fault history entry.
 
-- See maintenance reminders and history. Companion can log an observed backflush when the recording connection ends early. Pump pulses are grouped by program run.
-- Two backflush programs started within 90 seconds can be logged as one. Use **Backflush → Mark Done** to add an entry manually when needed.
+- Care counts a backflush after the program ends and the machine stays idle for three seconds. High-flow group flushes without a grind in the previous two minutes appear under Care → Machine health → Group flush history.
 
 ## Files, backups, and diagnostics
 
-- Full backup v2 includes shots, bags, favourites, saved recipes and photos, Care and water histories, the last heat-up, machine periods and portable preferences. Pair again on a new phone. Older v1 backups still import.
+- Back up everything (format v2) includes shots, bags, favourites, saved recipes and photos, Care and water histories, the last heat-up, machine periods and portable preferences. Pair again on a new phone. Older v1 backups still import.
 
 | Tool | What it handles |
 | --- | --- |
-| **Export journal → Last 10 shots** | A JSON array of up to ten newest journal shots. Short events are listed separately in the app and are omitted from this export. |
-| **Export journal → Choose shots…** | A JSON array of selected shots. The checklist shows newest first. |
-| **Export this shot** | A JSON file containing the shot open in the detail screen. |
-| **Export journal → Full backup (everything)** | The full v2 backup described above, including recipes and photos. |
-| **Import backup** | A compatible individual shot, shot array, or Companion journal backup. The app accepts weight-only MerakiThing shots, skips invalid or already-saved entries, reports import and skip counts, and merges supported bag and usage data. |
+| **Shots → Share shots… → Last 10 shots** | A JSON array of up to ten newest journal shots. Short events are listed separately in the app and are omitted from this export. |
+| **Shots → Share shots… → Choose shots…** | A JSON array of selected shots. The checklist shows newest first. |
+| **Shot options → Export this shot** | A JSON file containing the shot open in the detail screen. |
+| **Backup & restore → Back up everything** | The full v2 backup described above, including recipes and photos. |
+| **Restore from backup** | A compatible individual shot, shot array, or Companion journal backup. The app accepts weight-only MerakiThing shots, skips invalid or already-saved entries, reports import and skip counts, and merges supported bag and usage data. |
 | **Import recipes / Export recipes** | A separate recipe-library JSON backup with bag records and referenced product photos. |
-| **Help & updates → Export logs for support** | ZIP of app-owned recording sessions, grinder-event logs, and diagnostics when present. |
+| **Help & updates → Send to support** | One privacy-filtered ZIP with recording logs, versions, the last ten shots, Care events and a README. |
 | **Shot options → Diagnostic graph** | Full saved recording, including final drips and settling. Electrical readings and available machine diagnostics are shown separately from the normal shot analysis. |
 
 Use the Android file picker to open or save files. Journal import accepts up to 64 MB and 1,000 records at a time. The recipe backup format supports up to 200 recipes and 32 MB per backup. The **Load bundled recordings** command can load demo data in a build that includes it.

@@ -13,7 +13,13 @@ final class ShotDetailPage {
   JSONObject grind=s.optJSONObject("grind_workflow");double dose=grind==null?Double.NaN:grind.optDouble("settled_dose_g");boolean measured=Double.isFinite(dose)&&dose>0;if(!measured)dose=s.optDouble("dose_target_g");double yield=s.optDouble("settled_yield_g"),duration=s.optDouble("duration_estimate_s"),stopWeight=ShotInsights.weightAt(s,ShotInsights.bound(s,"stop_bounds"));
   data.put("name",JournalBrowse.name(s)).put("date",date).put("favourite",s.optBoolean("favourite")).put("yield",number(yield,1," g")).put("duration",number(duration,1," s")).put("dose",number(dose,1," g")).put("doseLabel",measured?"Actual dose":"Target dose").put("ratio",dose>0&&Double.isFinite(yield)?String.format(Locale.US,"1:%.2f",yield/dose):"—").put("stopWeight",number(stopWeight,1," g")).put("average",number(ShotInsights.average(s),2," g/s")).put("rating",s.optInt("rating")).put("notes",s.optString("notes")).put("taste",taste(s.optString("taste"))).put("review",JournalBrowse.review(s)).put("weights",weights(s)).put("flows",flows(s)).put("durationSeconds",Double.isFinite(duration)&&duration>0?duration:1);
   JSONObject recipe=s.optJSONObject("recipe");if(recipe!=null){for(String key:new String[]{"time_s","time_max_s","yield_g","yield_max_g"}){double value=recipe.optDouble(key);if(Double.isFinite(value)&&value>0)data.put(key,value);}}
-  data.put("brand",s.optJSONObject("brand_assignment")!=null?s.getJSONObject("brand_assignment").optString("brand"):s.optJSONObject("bag")!=null?s.getJSONObject("bag").optString("brand"):"").put("bagLabel",BagTracking.label(s.optJSONObject("bag"))).put("timeWindow",ShotTimeWindow.result(s));
+  JSONObject bag=s.optJSONObject("bag");
+  String roastAge="Unknown";
+  if(bag!=null && "roasted".equals(bag.optString("age_basis")) && bag.optLong("age_days",-1)>=0){
+   long days=bag.getLong("age_days");
+   roastAge=days+(days==1?" day since roast":" days since roast");
+  }
+  data.put("brand",s.optJSONObject("brand_assignment")!=null?s.getJSONObject("brand_assignment").optString("brand"):s.optJSONObject("bag")!=null?s.getJSONObject("bag").optString("brand"):"").put("roastAge",roastAge).put("timeWindow",ShotTimeWindow.result(s));
   double grindSeconds=grind==null?Double.NaN:grind.optDouble("duration_estimate_s");data.put("grindTime",Double.isFinite(grindSeconds)&&grindSeconds>0?"~"+number(grindSeconds,1," s"):"Not recorded");
   data.put("doseContext",measured?"Measured by the grinder just before this shot":"Recipe target; grind not recorded");
   List<JSONObject> refs=ShotInsights.references(s,all);refs.sort(Comparator.comparing(x->x.optString("start_utc")));data.put("referenceCount",refs.size());JSONArray other=new JSONArray();double graphDuration=Double.isFinite(duration)&&duration>0?duration:1;
@@ -29,5 +35,5 @@ final class ShotDetailPage {
   JSONArray gaps=new JSONArray(),source=s.optJSONArray("sampling_gaps");double start=ShotInsights.bound(s,"start_bounds");if(source!=null&&Double.isFinite(start))for(int i=0;i<source.length();i++){JSONObject gap=source.optJSONObject(i);if(gap!=null)gaps.put(new JSONArray().put(gap.optDouble("before_uptime")-start).put(gap.optDouble("after_uptime")-start));}data.put("gaps",gaps);return data;
  }
  static String number(double n,int decimals,String suffix){return Double.isFinite(n)?String.format(Locale.US,"%."+decimals+"f",n)+suffix:"—";}
- static String render(String template,String font,String serif,String serifBold,JSONObject data){String json=data.toString().replace("<","\\u003c").replace("&","\\u0026").replace("\u2028","\\u2028").replace("\u2029","\\u2029");return template.replace("@@FONT@@",font).replace("@@SERIF@@",serif).replace("@@SERIF_BOLD@@",serifBold).replace("@@DATA@@",json);}
+ static String render(String template,String font,String serif,String serifBold,JSONObject data){String json=data.toString().replace("<","\\u003c").replace("&","\\u0026").replace("\u2028","\\u2028").replace("\u2029","\\u2029");return template.replace("@@CARD_BORDER@@",String.format(java.util.Locale.ROOT,"#%06x",CompanionPalette.CARD_BORDER & 0xffffff)).replace("@@FONT@@",font).replace("@@SERIF@@",serif).replace("@@SERIF_BOLD@@",serifBold).replace("@@DATA@@",json);}
 }

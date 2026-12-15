@@ -5,31 +5,31 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Companion-0.4.71%20build%20115-7d987d" alt="Companion version 0.4.71 build 115">
+  <img src="https://img.shields.io/badge/Companion-0.4.71%20build%20116-7d987d" alt="Companion version 0.4.71 build 116">
   <img src="https://img.shields.io/badge/Android-8.0%2B-454a4d" alt="Android 8.0 or later">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MPL--2.0-454a4d" alt="Mozilla Public License 2.0"></a>
-  <img src="https://img.shields.io/badge/status-Beta%205.4-7d987d" alt="Beta 5.4">
+  <img src="https://img.shields.io/badge/status-Beta%205.5-7d987d" alt="Beta 5.5">
 </p>
 
 **Meraki Companion** is an independent Android app for Meraki espresso owners. Follow an extraction as it happens, replay and compare your shots, and keep the recipe and tasting notes together so you can dial in your next cup.
 
-## Beta 5.4 kit for Meraki display 1.1.1-70
+## Beta 5.5 for Meraki display 1.1.1-70
 
-[Download Beta 5.4 (build 115)](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.4). Open **START-HERE.md** in the kit. Build 115 includes the signed Android app, Mac setup, Secure Link, the removal tool and source.
+[Download Beta 5.5 (build 116)](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.5). Build 116 is an app-only release.
 
 **Installed Companion?** Let us know how it went in the [Meraki Companion forum](https://rotarypumpers.com/forums/meraki-companion/):
 your machine, your phone, and anything that didn't work. It helps us know who's using it and what to fix next.
 
-**Updating from Beta 5.3?** Install the new APK over the old one; no Mac setup needed. Your shots, recipes and pairing are kept. Companion and Meraki+ cannot run at the same time yet.
+**Updating an existing public installation?** Open the signed APK and choose **Update**. Your shots, recipes and pairing are kept. Machine side unchanged (beta-0.2.5). Companion and Meraki+ cannot run at the same time yet.
 
 ### Compatibility
 
 - The installer targets US 110 V Meraki machines with controller firmware **5.1.4** and display software **1.1.1-70**. Start with **6 Check compatibility** and keep the verified recovery backup.
-- The 5.4 installer requires display **1.1.1-70**. If your machine is still on 1.1.1-69, update the display before using the installer.
+- The Mac installer requires display **1.1.1-70**. If your machine is still on 1.1.1-69, update the display before using the installer.
 
 ### What's new
 
-Record shows the saved shot result below the graph. Next-shot controls let you adjust dose, yield, temperature and pre-infusion. Care retains the heat-up curves and records interrupted pours. Full backups include recipes, journal and Care history. See **CHANGELOG.md** for the changes since 5.3.
+Copper outlines and a green gear menu run throughout the app. Shot details groups the curve, shot information and favourite comparisons. Care counts each backflush program separately and records high-flow group flushes. Use **Shots → Share shots…** for shot files and **gear › Help & updates › Send to support** for one troubleshooting ZIP.
 
 ## Acknowledgements
 **[Meraki+](https://github.com/thomasgrastein/merakitech-plus)** is an
@@ -42,15 +42,15 @@ you'd rather change the machine's own interface, check it out.
 
 ## Beta Test Kit
 
-**Build 115 · 0.4.71-beta.5.4.** Extract the complete ZIP and open **START-HERE.md**.
+**Build 116 · 0.4.71-beta.5.5.** Install the signed APK on your phone. The Mac setup ZIP for new installations is on the [Beta 5.4 release](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.4).
 
 **What you need:** a US 110 V Meraki (controller 5.1.4, display 1.1.1-70), a Mac, and an Android phone on the same home network.
 
-Beta 5.2, 5.2.1 and 5.3 users can update through the APK. For the 5.2 Owner Test kit, follow the update steps in START-HERE.md.
+Owners upgrading a public installation from Beta 5.2 onward can update through the APK. For the 5.2 Owner Test kit, follow the update steps in START-HERE.md.
 
 For setup menus, owner test results and known limitations, see the **[Beta Test Kit guide](BETA-TEST-KIT.md)**.
 
-> **Older versions:** Beta 5.3 is superseded by 5.4. Beta 5.2 was withdrawn (crash on fresh install), and 5.2.1 is superseded (Scan pairing code crash). Use 5.4. Beta 5.1 and earlier were built for display 1.1.1-69 and are no longer supported.
+> **Older versions:** Beta 5.3 and 5.4 are superseded by 5.5. Beta 5.2 was withdrawn (crash on fresh install), and 5.2.1 is superseded (Scan pairing code crash). Use 5.5. Beta 5.1 and earlier were built for display 1.1.1-69 and are no longer supported.
 
 ## Demo videos
 
@@ -59,7 +59,7 @@ For setup menus, owner test results and known limitations, see the **[Beta Test 
 
 ## Contents
 
-- [Beta 5.4 kit](#beta-54-kit-for-meraki-display-111-70)
+- [Beta 5.5](#beta-55-for-meraki-display-111-70)
 - [Beta Test Kit](#beta-test-kit)
 - [Demo videos](#demo-videos)
 - [Features](#features)
@@ -98,7 +98,7 @@ See the [full feature reference](docs/FEATURES.md) for details, optional integra
 
 ## Quick start
 
-1. Open **START-HERE.md** in the downloaded kit to install the app and set up live recording. To build from source, see the [Android build instructions](android/README.md#build).
+1. Install the Beta 5.5 APK on your Android phone. To build from source, see the [Android build instructions](android/README.md#build).
 2. Open **Recipes** to create your first recipe. To try the graphs and replay offline, import compatible shot or journal JSON. Manual shot entry is planned.
 3. If your machine already has a compatible Secure Link setup, open **Machine connection** and scan its pairing QR code. Then open **Record** and pull a shot.
 
@@ -112,8 +112,10 @@ Back up your journal before replacing an existing installation with a differentl
 | Replay a pull or write tasting notes | **Shots** → open the shot |
 | Compare recent pulls | **Shots** → open the recipe comparison |
 | Save a recipe for tomorrow | **Recipes** → create or edit a recipe |
-| Export or import a journal | **⋯** → **Backup & restore** |
-| Pair or update the machine connection | **⋯** → **Machine connection** |
+| Back up everything or restore from backup | **Gear → Backup & restore** |
+| Share recent or selected shots | **Shots → Share shots…** |
+| Prepare a private troubleshooting ZIP | **Gear → Help & updates → Send to support** |
+| Pair or update the machine connection | **Gear** → **Machine connection** |
 
 ## Visualizer and Beanconqueror
 
@@ -139,20 +141,17 @@ See the [Beanconqueror overview](docs/screenshots/beanconqueror-overview.webp) a
 ## More screenshots
 
 <p align="center">
-  <a href="docs/screenshots/recorded-totals.webp"><img src="docs/screenshots/recorded-totals.webp" width="219" alt="Recorded totals showing shot count, measured grinds, and total coffee ground"></a>
-  <a href="docs/screenshots/recipe-library.webp"><img src="docs/screenshots/recipe-library.webp" width="219" alt="Recipe library tools for importing and exporting recipes"></a>
-  <a href="docs/screenshots/backup-restore.webp"><img src="docs/screenshots/backup-restore.webp" width="219" alt="Backup and restore menu"></a>
+  <img src="docs/screenshots/record-offline.webp" width="220" alt="Offline Record brew scale with cup and water flow">
+  <img src="docs/screenshots/shots-journal.webp" width="220" alt="Saved shot with grind, roast age and sparkline">
+  <img src="docs/screenshots/recipes.webp" width="220" alt="Selected espresso recipe and targets">
+  <img src="docs/screenshots/recorded-totals.webp" width="220" alt="Care card with shot, grind and maintenance totals">
 </p>
-
-<p align="center"><sub>Recorded totals · Recipe import and export · Backup and restore</sub></p>
-
-[View the full recipe editor](docs/screenshots/recipe-editor.webp) for dose, yield, brew temperature, pre-infusion, the target time window, and bean bag settings.
 
 ## Machine setup and recovery
 
 Companion’s optional machine integration adds a background service and makes a reversible startup change. It preserves the original Meraki display executable and MCU firmware.
 
-The Beta Test Kit includes the machine setup and removal tools. The owner verified compatibility checks, installation, pairing, removal, and reinstall on display 1.1.1-70. See the [owner testing and setup notes](BETA-TEST-KIT.md).
+The [Beta 5.4 release](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.4) includes the machine setup and removal tools. The owner verified compatibility checks, installation, pairing, removal, and reinstall on display 1.1.1-70. See the [owner testing and setup notes](BETA-TEST-KIT.md).
 
 ## Troubleshooting
 
@@ -188,7 +187,7 @@ Companion’s original source is licensed under the [Mozilla Public License 2.0]
 > [!WARNING]
 > **Read this before connecting Companion to an espresso machine.** Companion is experimental community software. It can apply supported recipe settings when connected to a compatible machine service. Keep the machine’s own controls available and check its settings before brewing.
 
-- **Know what this preview includes.** The repository contains the Android source and build instructions. The separate [Beta Test Kit](#beta-test-kit) includes the Android APK and experimental Mac machine installer. The shot journal and recipe library work offline. Live recording requires a compatible Secure Link installation. Read [Machine setup and recovery](#machine-setup-and-recovery) before installing.
+- **Know what this preview includes.** The repository contains the Android source and build instructions. The [Beta 5.4 release](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.71-beta.5.4) contains the experimental Mac setup ZIP. The shot journal and recipe library work offline. Live recording requires a compatible Secure Link installation. Read [Machine setup and recovery](#machine-setup-and-recovery) before installing.
 - **Know what changes on the machine.** Companion’s optional machine integration adds a background service and makes a reversible startup change. It preserves the original Meraki display executable and MCU firmware. Applying a recipe can change supported settings on a paired machine. Verify the settings on the machine before using them.
 - **Respect heat, pressure, and electrical hazards.** Follow the manufacturer’s operating and service instructions. Keep the enclosure closed during ordinary setup and use. If a fault requires internal access, stop and contact a qualified technician.
 - **Prepare for data loss or recovery.** Export the journal and recipes you want to keep before changing builds. Keep any machine recovery backup private and available before attempting machine-side changes. Incompatible software, interrupted updates, or storage failure can leave a setup unusable. Recovery and data preservation are not guaranteed.
