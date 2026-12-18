@@ -18,6 +18,12 @@ body:
     validations:
       required: true
   - type: input
+    id: machine-software
+    attributes:
+      label: "Machine software version (gear › Machine connection › Machine software)"
+    validations:
+      required: false
+  - type: input
     id: phone
     attributes:
       label: "Phone model and Android version"

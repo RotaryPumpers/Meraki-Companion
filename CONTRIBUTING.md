@@ -8,7 +8,7 @@ For either issue form, copy the Companion version from **gear › Help & updates
 
 ## Release workflow
 
-1. Keep each release’s fixes on one branch, such as `release/beta-5.5`. Open one pull request into `main`, titled `Beta 5.5 (build NNN)` with the actual version and build number.
+1. Keep each release’s fixes on one branch, such as `release/beta-6.0`. Open one pull request into `main`, titled `Beta 6.0 (build NNN)` with the actual version and build number.
 2. Use the release PR template. Describe owner-visible changes, compare the machine payload with the previous release, list fixed issues using `Closes #12` with the actual issue number, and report test, Lint, checksum and phone-check results.
 3. Wait for Jeff’s release approval in chat before merging. After the merge, tag the approved commit, publish the release and attach the kit ZIP, signed APK and checksums.
 4. Verify linked issues closed and add “Fixed in Beta 5.x” with the actual version and a link to the public release.
