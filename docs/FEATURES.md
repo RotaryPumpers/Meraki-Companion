@@ -1,6 +1,6 @@
 # Meraki Companion feature reference
 
-**Version covered:** Meraki Companion Beta 5.5 (Android 0.4.71, build 116). This reference follows the app's screens and tools. [Build instructions and validation results](../android/README.md)
+**Version covered:** Meraki Companion Beta 6.0 (Android 0.4.72, build 145). This reference follows the app's screens and tools. [Build instructions and validation results](../android/README.md)
 
 ## Contents
 
@@ -25,12 +25,14 @@
 - Four main screens give you direct access to **Record**, **Shots**, **Recipes**, and **Care**. The gear menu opens Machine connection, Share & sync, Backup & restore, Help & updates, and Advanced.
 - Use Android 8.0 or later. Build and emulator instructions are in the [Android project notes](../android/README.md).
 - Browse imported shots, review graphs, replay recordings, write tasting notes, manage recipes and bags, and work with local files without connecting to a machine.
-- For live recording, use a compatible machine-side **Secure Link** service on the same local Wi-Fi as the phone. The [Beta 5.4 release](https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.71-beta.5.4) includes the Mac installer for supported Meraki machines on display 1.1.1-70.
+- For live recording, connect the phone and supported Meraki to the same home Wi-Fi. Open **gear › Machine connection › Set up your Meraki**. Setup checks compatibility, saves a backup of the original startup, installs beta-0.3.0 and pairs the phone automatically. Keep the machine idle and the app open during setup.
 - Pair by scanning a machine pairing QR code, importing the phone pairing JSON, pasting the full pairing block, or entering the machine address, certificate fingerprint, and pairing key manually. Update the local machine address or forget the pairing and pair again. Your local shots and recipes stay on the phone when you forget a machine pairing.
 - Companion checks the machine certificate and recorder identity before accepting live data. Transient connection failures can trigger a limited foreground retry sequence with a **Waking your machine…** message and a Cancel action. You can also reconnect manually.
 - **Getting started**, **Recording details**, and **App notes** explain the workflow, saved settings results, and what the displayed measurements mean.
 
 ## Live recording and the Record screen
+
+Record shows grinding and brewing in two rings, with copper for weight, green for time, and the recipe time window shaded. Rate a shot as soon as it is saved.
 
 - Use the four controls in the recipe card to change dose, yield, temperature or pre-infusion for the next shot. The saved result appears below the graph.
 
@@ -41,9 +43,11 @@
 - Track grinder start and stop, estimated grind duration, and settled grinder dose where the scale data supports it. A recent preceding grind can be attached to a brew. Grinder events can contribute to usage totals even without an attached brew.
 - Companion waits briefly for the brew scale's automatic tare and leaves pre-tare weight readings out of the shot curve. It brackets brew start and stop using the observed samples, waits for final weight to settle, and records interruptions and data gaps for review.
 - See the selected recipe, its dose, yield, temperature and manual grind setting, its bag age, and whether observed machine targets match it. Machine adjustments are gated while the machine is busy or the data is stale.
-- See text warnings for low water or a removed water tank, including last-seen status when the reading is stale. Optional Record animations and reminders cover the dosing cup, brew cup, and steam-wand wipe and purge. These animations can be toggled individually and start off disabled.
+- See text warnings for low water or a removed water tank, including last-seen status when the reading is stale. 
 
 ## Shot journal
+
+Shots are grouped by day, with a **Dialing in** chart for comparing recent results.
 
 - Browse a local record of saved shots with coffee or recipe name, local date and time, recording quality, yield, brew time, preceding measured dose or target dose, ratio, available bag age, taste, and a miniature graph.
 - Search coffee or recipe text, notes, or date. Sort newest or oldest first and load more results as you browse.
@@ -68,6 +72,8 @@
 - Use complete favourites with matching recorded settings to build a cup-flow reference. See the reference count, average, and the latest matching favourite curve. Four eligible favourites establish the typical range used for the **within**, **slower**, or **faster** comparison.
 
 ## Recipe library
+
+Recipes show their bean bag photos alongside the saved settings.
 
 - Create, edit, duplicate, search, select, apply, deselect, or delete a recipe. Search matches recipe name and notes. The selected recipe appears first. Deleting or editing a library recipe leaves the copy already attached to a recorded shot.
 - Save a recipe from scratch or start with the settings in a recorded shot.
@@ -96,6 +102,8 @@
 - Assign or correct brands for an individual shot, chosen shots, or a whole month. Whole-month assignment can include counted history no longer visible in the journal. Selected-shot assignment includes linked measured grinds. Keep existing labels by updating only unassigned records, or explicitly replace prior labels. This changes attribution without changing the recorded weights, counts, graphs, or bag dates.
 
 ## Care
+
+Care brings warm-up, backflush, descale and water together on one page.
 
 - Follow brew boiler, group head and steam boiler temperatures. The last heat-up graph and time to Ready stay available after restart. Removing the tank mid-pour marks the shot or hot-water entry as interrupted and adds a Flow fault history entry.
 
