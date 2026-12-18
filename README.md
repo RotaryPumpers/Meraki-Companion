@@ -1,5 +1,6 @@
+<h1 align="center">Meraki Companion</h1>
+
 <p align="center">
-  # Meraki Companion
   
   <img src="docs/media/companion-shot.gif" width="320" alt="A live shot in Companion">
   <br>
