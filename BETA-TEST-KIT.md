@@ -14,12 +14,12 @@ The Meraki display has an open service port with no password. Put the machine on
 
 ## What setup does
 Everything is in **gear › Machine connection** in the app.
-1. **Set up your Meraki.** Finds the machine and checks it (nothing changes). Shows the risks and waits for you to accept them. Saves a backup of the original startup on the phone, installs machine software beta-0.3.0, and pairs the phone.
+1. **Set up your Meraki.** Finds the machine and checks it (nothing changes). Shows the risks and waits for you to accept them. Saves a backup of the original startup on the phone, installs Companion's service (beta-0.3.0) on the machine, and pairs the phone.
 2. **Record.** Connects and shows live readings.
 3. **Remove Companion from the machine,** at any time. Restores the original startup. Choose **Keep recovery** or **Remove everything (clean)**.
 
 ## Updating from Beta 5.x
-Open the new APK on your phone and choose **Update**. Make a full backup first. Your journal, recipes and pairing are kept, and recording keeps working with the machine software you have (beta-0.2.5).
+Open the new APK on your phone and choose **Update**. Make a full backup first. Your journal, recipes and pairing are kept, and recording keeps working with the Companion service already on your machine (beta-0.2.5).
 
 The app can't update beta-0.2.5. To move the machine to beta-0.3.0, remove Companion once with the [Beta 5.4 Mac kit](https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.71-beta.5.4) (menu 7), then use **Set up your Meraki** in the app.
 
@@ -31,7 +31,7 @@ Tested on one US 120 V Meraki (controller 5.1.4) with the owner's Android phone.
 
 ## Known limitations
 - Tested on one machine and one phone. Other voltages, firmware and phones are untested, and setup refuses them.
-- **Update machine software** has not been used yet, because no machine update has been published.
+- **Update machine software** updates Companion's service on the machine, never Meraki's own firmware. It hasn't been used yet, because no new version of that service has been published.
 - The machine backup is stored inside the app. Uninstalling the app deletes it. Remove Companion from the machine before you uninstall the app.
 - Companion and Meraki+ cannot run at the same time yet.
 

@@ -33,7 +33,7 @@ your machine, your phone, and anything that didn't work. It helps us know who's 
 
 A new look throughout. **Record** shows grinding and brewing inside two rings: copper for weight, green for time, with the recipe's time window shaded. Rate the shot as soon as it's saved. **Shots** has a Dialing in chart and groups shots by day. **Recipes** shows your bag photos. **Care** puts warm-up, backflush, descale and water on one page.
 
-Machine software **beta-0.3.0** is installed from the phone: **gear › Machine connection › Set up your Meraki**. See the [changelog](CHANGELOG.md) for everything since Beta 5.5.
+Companion's service for the machine, **beta-0.3.0**, is installed from the phone: **gear › Machine connection › Set up your Meraki**. See the [changelog](CHANGELOG.md) for everything since Beta 5.5.
 
 ### Already using Beta 5.x?
 
@@ -172,9 +172,9 @@ Read this before you set up Companion on your machine. The app shows the same wa
 
 Everything happens in **gear › Machine connection**:
 
-- **Set up your Meraki** checks the machine (nothing changes), saves a backup of the original startup, installs machine software beta-0.3.0 and pairs this phone.
+- **Set up your Meraki** checks the machine (nothing changes), saves a backup of the original startup, installs Companion's service (beta-0.3.0) on the machine and pairs this phone.
 - **Remove Companion from the machine** restores the original startup. **Keep recovery** makes a later reinstall quicker. **Remove everything (clean)** leaves no Companion files on the machine. Your shots and recipes stay on the phone.
-- **Machine software** shows the installed version. Future machine updates will install from here.
+- **Machine software** shows which version of Companion's service is on the machine. New versions of that service will install from here. Companion never updates Meraki's own firmware or display software.
 
 The owner set up and removed Companion from the phone several times on display 1.1.1-70 (December 2026), including a clean removal and reinstall with the Beta 6.0 test builds. See the [owner test notes](BETA-TEST-KIT.md).
 
@@ -216,7 +216,7 @@ Companion’s original source is licensed under the [Mozilla Public License 2.0]
 > [!WARNING]
 > **Read this before connecting Companion to an espresso machine.** Companion is experimental community software. Installing it changes how your machine's display starts, and a failed install can leave the machine unusable until it is repaired. It can also apply supported recipe settings. Keep the machine’s own controls available and check its settings before brewing. See [Before you install](#before-you-install).
 
-- **Know what this preview includes.** The repository contains the Android source and build instructions. The app installs and removes the machine software itself. The shot journal and recipe library work offline. Read [Before you install](#before-you-install) and [Machine setup and recovery](#machine-setup-and-recovery) first.
+- **Know what this preview includes.** The repository contains the Android source and build instructions. The app installs and removes Companion's service on the machine itself. The shot journal and recipe library work offline. Read [Before you install](#before-you-install) and [Machine setup and recovery](#machine-setup-and-recovery) first.
 - **Know what changes on the machine.** Companion’s optional machine integration adds a background service and makes a reversible startup change. It preserves the original Meraki display executable and MCU firmware. Applying a recipe can change supported settings on a paired machine. Verify the settings on the machine before using them.
 - **Respect heat, pressure, and electrical hazards.** Follow the manufacturer’s operating and service instructions. Keep the enclosure closed during ordinary setup and use. If a fault requires internal access, stop and contact a qualified technician.
 - **Prepare for data loss or recovery.** Export the journal and recipes you want to keep before changing builds. Keep any machine recovery backup private and available before attempting machine-side changes. Incompatible software, interrupted installs or updates, power cuts, or storage failure can leave the machine unusable until it is repaired. Recovery and data preservation are not guaranteed.

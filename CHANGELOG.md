@@ -2,14 +2,14 @@
 
 ## Beta 6.0 · build 145 · December 2026
 
-**Needs Android 8.0 or newer.** Machine software beta-0.3.0.
+**Needs Android 8.0 or newer.** Companion's service on the machine is beta-0.3.0.
 
 ### Set up from your phone
 - Set up, pair and remove Companion on the machine from the app: **gear › Machine connection**. No computer needed.
 - Setup checks the machine first and changes nothing on an unsupported one (US 120 V, display 1.1.1-70, controller 5.1.4 only). It saves a backup of the original startup on the phone before it installs.
 - A warning explains the risks before every install. Install stays off until you tick "I understand the risks and want to install".
 - Removal offers **Keep recovery** (quicker reinstall) or **Remove everything (clean)**. Shots and recipes stay on the phone.
-- **Machine software** shows the installed version. Future machine updates install from there. No update has been published yet, so this hasn't been used on a real machine.
+- **Machine software** shows which version of Companion's service is on the machine. New versions of that service install from there. It never updates Meraki's own firmware or display software. No new version has been published yet, so this hasn't been used on a real machine.
 
 ### New look
 - **Record:** grinding and brewing inside two rings, copper for weight and green for time, with the recipe's time window shaded. Warm-up shows one big count. After a grind, the settled dose and its graph stay until you brew. In Final drips the clock stops at the shot time.
