@@ -1,8 +1,14 @@
-# Meraki Companion
-
 <p align="center">
-  <a href="docs/videos/Setup-from-phone.mp4"><img src="docs/screenshots/hero.png" width="820" alt="Meraki Companion on a phone: a shot brewing inside the weight and time rings, and the Shot saved screen"></a>
+  <img src="docs/media/companion-shot.gif" width="320" alt="A live shot in Companion">
+  <br>
+  <sub>A real shot recorded live with Companion Beta 6.0 (shown at 2× speed)</sub>
 </p>
+
+**Full-speed recording**
+
+https://github.com/user-attachments/assets/69837635-6748-4ed8-a9be-f853203becb2
+
+# Meraki Companion
 
 <p align="center"><b><a href="https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.72-beta.6.0">Download Beta 6.0</a></b> · <a href="docs/videos/Setup-from-phone.mp4">Watch setup from the phone (44 s)</a></p>
 
