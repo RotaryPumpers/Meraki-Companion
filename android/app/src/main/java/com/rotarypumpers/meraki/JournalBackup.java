@@ -21,8 +21,8 @@ final class JournalBackup {
             options.put(key,enabled);
             animations|=enabled;
         }
-        options.put("record_animation_enabled",animations);
-        JSONObject result=new JSONObject().put("format",FORMAT).put("shots",shots)
+        options.put("record_animation_enabled",settings.optBoolean("record_animation_enabled",animations || !settings.has("record_animation_enabled") && !settings.has("record_animation_dose") && !settings.has("record_animation_brew") && !settings.has("record_animation_steam")));
+        JSONObject result=new JSONObject().put("format",FORMAT).put("shots",com.rotarypumpers.meraki.core.ShotPrivacy.exportShots(shots))
             .put("bags",library.remove("bags")).put("recipes",library)
             .put("usage_totals",totals).put("care",care.portable()).put("settings",options);
         if(trace!=null)result.put("last_heat_up",new JSONObject(trace));
@@ -41,7 +41,7 @@ final class JournalBackup {
         if(!thing.isEmpty())com.rotarypumpers.meraki.core.MachineAddress.privateIpv4(thing);
         for(java.util.Iterator<String> it=settings.keys();it.hasNext();){
             String key=it.next();
-            if(key.startsWith("record_animation_")||key.equals("notices")){
+            if(key.startsWith("record_animation_")||key.equals("steam_reminder")||key.equals("notices")){
                 if(!(settings.get(key) instanceof Boolean))throw new IOException("Invalid backup switch");
             }else if(!(settings.get(key) instanceof String))throw new IOException("Invalid backup preference");
         }

@@ -36,7 +36,7 @@ public final class LogArchive {
             writeLogs(select(directory),zip);
             JSONArray recent=new JSONArray();
             for(int i=0;i<Math.min(10,newest.length());i++)recent.put(project(newest.getJSONObject(i)));
-            entry(zip,"shots.json",recent.toString());
+            entry(zip,"shots.json",ShotPrivacy.exportShots(recent).toString());
             JSONArray events=new JSONArray();
             for(int i=0;i<care.length();i++)events.put(project(care.getJSONObject(i)));
             entry(zip,"care-events.json",events.toString());
@@ -144,7 +144,7 @@ public final class LogArchive {
                     JSONArray safe = new JSONArray();
                     for (int i = 0; i < Math.min(items.length(), limit); i++) {
                         Object item = items.opt(i);
-                        boolean hidden = key.equals("registers") && i >= 80 && i <= 103;
+                        boolean hidden = key.equals("registers") && i >= 80 && i <= 111;
                         safe.put(hidden || !(item instanceof Number) ? 0 : item);
                     }
                     out.put(key, safe);

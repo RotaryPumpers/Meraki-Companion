@@ -135,6 +135,11 @@ final class ToolsSheet {
         content.addView(v);
     }
 
+    TextView statusLine(String label){
+        TextView v=text(label,15,CompanionPalette.TEXT);
+        v.setPadding(dp(3),dp(8),dp(3),dp(8));content.addView(v);return v;
+    }
+    void onDismiss(Runnable action){dialog.setOnDismissListener(d->action.run());}
     private void link(android.view.View v,Runnable action){
         v.setFocusable(true);
         v.setOnClickListener(clicked->{dialog.dismiss();action.run();});

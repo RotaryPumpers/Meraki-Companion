@@ -1,8 +1,14 @@
-# Meraki Companion 0.4.71 Beta 5.5
+# Meraki Companion 0.4.72 Beta 6.0
 
-Build 116 uses a local JDK 21. Set JAVA_HOME to that JDK and COMPANION_VISUALIZER_CLIENT_ID to the registered public client ID before running the Gradle build.
+Build 145 uses a local JDK 21 and Android SDK 35. Set JAVA_HOME to that JDK and COMPANION_VISUALIZER_CLIENT_ID to the registered public client ID before running the Gradle build.
 
-Open this directory in Android Studio to build the app. The bundled APK is version code 116 and uses the same release certificate as public Beta 5.2.
+Open this directory in Android Studio to build the app. The bundled APK is version code 145, minimum Android 8.0 (minSdk 26), and uses the same release certificate as public Beta 5.2 to 5.5 (SHA-256 7c2a4afc1d62416aab91dd1d84f8f17b8d4609aca5b71379a86ce8427ee91521).
+
+Run `:app:testReleaseUnitTest`, `:app:testDemoUnitTest`, `:app:lintRelease` and `:app:assembleRelease`. `NativeScreensTest` and `EdgeCaseScreensTest` draw the screens with Robolectric native graphics at 395 × 880 dp and font size 150 %, using made-up data.
+
+The APK includes the signed machine package beta-0.3.0 and its installer for **Set up your Meraki**. The machine package signing key is not in this repository.
+
+## Earlier notes
 
 - Care counts a backflush after the program ends and the machine stays idle for three seconds. High-flow group flushes without a grind in the previous two minutes appear under Care → Machine health → Group flush history.
 - Automatic entries count one program run across pump pulses that fall within the settling window.

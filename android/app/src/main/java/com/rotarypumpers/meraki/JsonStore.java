@@ -2,22 +2,22 @@ package com.rotarypumpers.meraki;
 import org.json.*;import java.io.*;import java.nio.charset.StandardCharsets;import java.time.*;import com.rotarypumpers.meraki.core.*;
 
 final class JsonStore {
-    private boolean loadFailed; private final File directory;JsonStore(File directory){this.directory=directory;}
+    private boolean loadFailed; private final File directory;private final Object rawFiles=new Object();JsonStore(File directory){this.directory=directory;}
     synchronized JSONArray load()throws Exception{try{JSONArray result=read();if(!new File(directory,"journal-v2.json.gz").exists()&&new File(directory,"journal.json").exists())save(result);return result;}catch(Exception e){loadFailed=true;throw e;}}
     private JSONArray read()throws Exception{File packed=new File(directory,"journal-v2.json.gz"),legacy=new File(directory,"journal.json");if(!packed.exists())return legacy.exists()?new JSONArray(new String(java.nio.file.Files.readAllBytes(legacy.toPath()),StandardCharsets.UTF_8)):new JSONArray();try(java.util.zip.GZIPInputStream in=new java.util.zip.GZIPInputStream(new FileInputStream(packed));ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(out.size()+n>128*1024*1024)throw new IOException("Journal exceeds supported size");out.write(b,0,n);}JSONObject root=new JSONObject(out.toString("UTF-8"));if(root.getInt("version")!=2)throw new IOException("Unsupported journal version");return root.getJSONArray("shots");}}
     synchronized void save(JSONArray data)throws Exception{if(loadFailed)throw new IOException("Journal could not be read; writes blocked to preserve it");File tmp=new File(directory,"journal-v2.tmp"),dest=new File(directory,"journal-v2.json.gz");byte[] bytes=new JSONObject().put("version",2).put("shots",data).toString().getBytes(StandardCharsets.UTF_8);if(bytes.length>128*1024*1024)throw new IOException("Journal exceeds supported size; export a backup");try(FileOutputStream out=new FileOutputStream(tmp);java.util.zip.GZIPOutputStream gzip=new java.util.zip.GZIPOutputStream(out)){gzip.write(bytes);gzip.finish();out.getFD().sync();}java.nio.file.Files.move(tmp.toPath(),dest.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING,java.nio.file.StandardCopyOption.ATOMIC_MOVE);}
-    synchronized void append(String filename,JSONObject data)throws Exception{try(FileOutputStream out=new FileOutputStream(new File(directory,filename),true)){out.write((data+"\n").getBytes(StandardCharsets.UTF_8));out.getFD().sync();}}
+    void append(String filename,JSONObject data)throws Exception{synchronized(rawFiles){try(FileOutputStream out=new FileOutputStream(new File(directory,filename),true)){out.write((data+"\n").getBytes(StandardCharsets.UTF_8));out.getFD().sync();}}}
     // Bound diagnostic sessions only; journal, recipes and captures are never pruned here.
-    synchronized void appendSession(String filename,JSONObject data)throws Exception{
+    void appendSession(String filename,JSONObject data)throws Exception{synchronized(rawFiles){
         File active=new File(directory,filename);
         if(active.length()>24L*1024*1024)throw new IOException("Raw recording limit reached; reconnect for a new session");
         append(filename,data);
-    }
-    synchronized void pruneSessions(String active){
+    }}
+    void pruneSessions(String active){synchronized(rawFiles){
         File[] files=directory.listFiles(f->f.isFile()&&!java.nio.file.Files.isSymbolicLink(f.toPath())&&f.getName().matches("session-[0-9]+\\.jsonl"));
         if(files==null)return;java.util.Arrays.sort(files,java.util.Comparator.comparing(File::getName));long total=0;for(File f:files)total+=f.length();
         for(File f:files)if(total>75L*1024*1024&&!f.getName().equals(active)){long size=f.length();if(f.delete())total-=size;}
-    }
+    }}
     synchronized JSONArray delete(JSONArray current,String id)throws Exception{
         JSONArray next=new JSONArray();for(int i=0;i<current.length();i++){JSONObject shot=current.getJSONObject(i);if(!id.equals(shot.optString("start_utc")))next.put(shot);}save(next);return next;
     }

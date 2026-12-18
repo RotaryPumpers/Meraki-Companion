@@ -48,7 +48,7 @@ public class SupportLogPrivacyTest {
             .put("source","machine.local").put("utc",time);
         int[] registers = new int[112];
         Arrays.fill(registers,19191);
-        Arrays.fill(registers,80,104,28765);
+        Arrays.fill(registers,80,112,28765);
         JSONObject sample = new JSONObject(secrets.toString()).put("received_utc",time)
             .put("registers",new JSONArray(registers)).put("weight_g",42.8);
         String metadata = new JSONObject(secrets.toString()).put("type","metadata").toString();
@@ -81,7 +81,7 @@ public class SupportLogPrivacyTest {
                         assertEquals(42.8,row.getDouble("weight_g"),0);
                         JSONArray output=row.getJSONArray("registers");
                         assertEquals(112,output.length());
-                        for(int i=0;i<112;i++) assertEquals(i>=80 && i<=103 ? 0 : 19191,output.getInt(i));
+                        for(int i=0;i<112;i++) assertEquals(i>=80 && i<=111 ? 0 : 19191,output.getInt(i));
                     }
                 }
             }
