@@ -27,6 +27,8 @@ public final class GrindWorkflow {
   if(active!=null)return previous.uptime-(active.startLo+active.startHi)/2;
   return pending==null?Double.NaN:pending.duration();
  }
+ /** Settled weight of the finished grind that is waiting for its brew, or NaN. */
+ public double settled(){return pending==null||pending.settledDose==null?Double.NaN:pending.settledDose;}
  public Result peek(double brewTime){Result r=pending;return r!=null&&brewTime>=r.stopHi&&brewTime-r.stopHi<=300?r:null;}
  public Result consume(double brewTime){Result r=pending;pending=null;tail.clear();return r!=null&&brewTime>=r.stopHi&&brewTime-r.stopHi<=300?r:null;}
 }

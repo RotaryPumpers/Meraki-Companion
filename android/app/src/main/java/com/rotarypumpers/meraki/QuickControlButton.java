@@ -32,6 +32,12 @@ final class QuickControlButton extends LinearLayout {
         display("—", false);
     }
 
+    void design(float labelSize,float valueSize) {
+        DesignBoard.font((android.app.Activity)getContext(),label,labelSize,false,CompanionPalette.MUTED);
+        DesignBoard.font((android.app.Activity)getContext(),value,valueSize,true,CompanionPalette.TEXT);
+        setPadding(Math.round(getResources().getDisplayMetrics().density*4),0,Math.round(getResources().getDisplayMetrics().density*4),0);
+    }
+
     private TextView line(String text, int size, Typeface typeface) {
         TextView line = new TextView(getContext());
         line.setAllCaps(false);

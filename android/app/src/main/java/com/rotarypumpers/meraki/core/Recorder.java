@@ -56,6 +56,9 @@ public final class Recorder {
     }
     public double startTime(){return shot==null?Double.NaN:(shot.startLo+shot.startHi)/2;}
     public double grindElapsed(){return workflow.elapsed();}
+    public double settledDose(){return workflow.settled();}
+    /** Duration of the brew that has stopped and is settling, or NaN. The saved shot uses the same value. */
+    public double stoppedSeconds(){return shot==null||!shot.stopped?Double.NaN:shot.duration();}
     private void skipStart(String reason){pendingStart=null;preTareSamples=0;state=State.WAITING;idleCount=0;listener.startSkipped(reason);}
     private void begin(Sample first,Sample start,double lo,int omitted){shot=new Shot();if(pendingStart!=null)shot.e1Codes.addAll(pendingE1);if(first.registers[34]!=0)shot.e1Codes.add(first.registers[34]);shot.flowFault=start.noWaterFlow()||first.noWaterFlow()||(pendingStart!=null&&pendingFault);shot.observedStart=start;shot.autoTareWait=first.uptime-start.uptime;shot.preTareSamples=omitted;shot.gapLimit=gapLimit;shot.grind=workflow.peek(start.uptime);shot.startLo=lo;shot.startHi=start.uptime;shot.samples.add(first);tarePending=first.weight< -1;pendingStart=null;preTareSamples=0;state=State.RECORDING;}
     public State state=State.WAITING;

@@ -7,7 +7,7 @@ final class ShotAssessment {
  static String summary(JSONObject shot) {
   JSONObject recipe=shot.optJSONObject("recipe");
   if(recipe==null)return "";
-  String yield=metric(shot,recipe,"settled_yield_g","yield_g","yield_max_g","Yield","g",false);
+  String yield=com.rotarypumpers.meraki.core.ShotDial.yieldResult(recipe,shot.optDouble("settled_yield_g",Double.NaN));
   String time=recipe.has("shot_time_window")?(com.rotarypumpers.meraki.core.ShotTimeWindow.enabled(recipe)?com.rotarypumpers.meraki.core.ShotTimeWindow.result(shot):""):metric(shot,recipe,"duration_estimate_s","time_s","time_max_s","Time","s",true);
   return yield+(time.isEmpty()?"":" · "+time);
  }
@@ -32,7 +32,7 @@ final class ShotAssessment {
  static String savedResult(JSONObject shot){
   String prefix=com.rotarypumpers.meraki.core.ShotInsights.shortEvent(shot)?"Short event saved":"Saved";
   JSONObject recipe=shot.optJSONObject("recipe");
-  String yield=recipe==null?"":metric(shot,recipe,"settled_yield_g","yield_g","yield_max_g","Yield","g",false);
+  String yield=recipe==null?"":com.rotarypumpers.meraki.core.ShotDial.yieldResult(recipe,shot.optDouble("settled_yield_g",Double.NaN));
   if(yield.endsWith("above")||yield.endsWith("below"))yield=yield.substring(6)+" target";
   return prefix+" · "+result(shot)+(yield.isEmpty()?"":" · "+yield);
  }

@@ -47,7 +47,7 @@ public class JournalBackupTest {
         assertEquals(0,ledger.getJSONArray("machine_periods").length());
         assertFalse(ledger.has("periods_updated_utc"));
         JSONObject settings=backup.getJSONObject("settings");
-        assertFalse(settings.getBoolean("record_animation_enabled"));
+        assertTrue(settings.getBoolean("record_animation_enabled"));
         for(String kind:new String[]{"dose","brew","steam"})assertFalse(settings.getBoolean("record_animation_"+kind));
         JSONObject existing=totals.backup();
         MachinePeriods.reset(existing,Instant.parse("2026-12-14T12:00:00Z"));

@@ -27,5 +27,14 @@ final class SecureLinkCredentials {
   return SecurePairing.decode(new String(c.doFinal(Base64.getDecoder().decode(prefs.getString("data",""))),StandardCharsets.UTF_8));
  }
  boolean configured(){return prefs.contains("data");}
+ void forgetForHost(Context context,String host)throws Exception{
+  if(configured()){
+   SecurePairing current=load();
+   if(current.host.equals(host))clear();
+  }
+  android.content.SharedPreferences settings=context.getSharedPreferences("MainActivity",Context.MODE_PRIVATE);
+  if(host.equals(settings.getString("host",""))&&!settings.edit().remove("host").commit())
+   throw new java.io.IOException("Could not forget the machine address");
+ }
  void clear()throws Exception{if(!prefs.edit().clear().commit())throw new java.io.IOException("Could not forget pairing");}
 }

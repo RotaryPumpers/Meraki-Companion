@@ -6,6 +6,18 @@ import org.json.*;
 public final class SecureArmStream {
  private final SecureRecorderTransport transport;
  public SecureArmStream(SecureRecorderTransport transport){this.transport=transport;}
+ /** Read one validated live snapshot without acknowledging or storing a recording. */
+ public Sample readSnapshot()throws Exception{
+  Decoder decoder=new Decoder();
+  try{
+   JSONObject metadata=decoder.decode(transport.readLine());
+   if(!"metadata".equals(metadata.getString("type"))||!isStockRecorder(metadata))
+    throw new IOException("Unsupported live display");
+   JSONObject row=decoder.decode(transport.readLine());
+   if(!"sample".equals(row.getString("type")))throw new IOException("Expected live sample");
+   return decoder.sample(row);
+  }finally{transport.close();}
+ }
  public void run(Sink sink)throws Exception{
   Decoder decoder=new Decoder();boolean metadata=false;
   long previousDelivery=0,previousProcessing=0,lastReceived=0;

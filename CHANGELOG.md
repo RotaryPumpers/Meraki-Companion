@@ -1,5 +1,33 @@
 # Meraki Companion changelog
 
+## Beta 6.0 · build 145 · December 2026
+
+**Needs Android 8.0 or newer.** Machine software beta-0.3.0.
+
+### Set up from your phone
+- Set up, pair and remove Companion on the machine from the app: **gear › Machine connection**. No computer needed.
+- Setup checks the machine first and changes nothing on an unsupported one (US 120 V, display 1.1.1-70, controller 5.1.4 only). It saves a backup of the original startup on the phone before it installs.
+- A warning explains the risks before every install. Install stays off until you tick "I understand the risks and want to install".
+- Removal offers **Keep recovery** (quicker reinstall) or **Remove everything (clean)**. Shots and recipes stay on the phone.
+- **Machine software** shows the installed version. Future machine updates install from there. No update has been published yet, so this hasn't been used on a real machine.
+
+### New look
+- **Record:** grinding and brewing inside two rings, copper for weight and green for time, with the recipe's time window shaded. Warm-up shows one big count. After a grind, the settled dose and its graph stay until you brew. In Final drips the clock stops at the shot time.
+- **Shot saved:** rate it Sour, Balanced or Bitter, star it, or open the details. Taste and favourite now save while connected.
+- **Shots:** Dialing in chart for the selected recipe, a heading for each day, and the same card for every shot. Sort, Share shots and Forum sync are under the search button.
+- **Shot details:** ring with the recipe window, weight and flow graphs (water and cup flow on one scale), dose, ratio, grind, first drip, boiler and water in.
+- **Recipes:** bag photos, "Your next shot" for the selected recipe and "Recipe preview" for others. Every recipe has its ⋯ menu.
+- **Care:** totals, warm-up graph, backflush ring and reminder, descale date, water, and machine history.
+- Built for large text: checked at font size 150 % on a 395 × 880 dp screen. Long names fit or end in "…".
+
+### Fixes
+- Connection messages on Record wrap onto several lines.
+- The rings no longer empty and refill when the screen changes.
+- The rings move smoothly between readings for everyone. This no longer depends on the old Record animations switch, which is removed from Advanced.
+
+### Already on Beta 5.x?
+Open the APK and choose **Update**. Shots, recipes and pairing are kept. Your machine keeps beta-0.2.5 and recording keeps working. The app can't update beta-0.2.5: to manage the machine from the phone, remove Companion once with the Beta 5.4 Mac kit (menu 7), then use **Set up your Meraki**.
+
 ## Beta 5.5 · build 116 · December 15, 2026
 
 - Copper cards, shared gear navigation and grouped Shot details. Taste & favourites shows the comparison when matching favourites exist.

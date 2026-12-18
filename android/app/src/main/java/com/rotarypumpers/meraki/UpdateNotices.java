@@ -33,11 +33,15 @@ final class UpdateNotices {
     private static final long DAY_MS = 24L * 60 * 60 * 1000;
 
     static SharedPreferences prefs(Context c) { return c.getApplicationContext().getSharedPreferences(PREFS, 0); }
-    static boolean enabled(Context c) { return prefs(c).getBoolean("enabled", true); }
+    static boolean enabled(Context c) { return prefs(c).getBoolean("enabled", false); }
 
     /** Called from MainActivity.onResume: keeps the daily job scheduled, checks if it's been a while, asks once for permission. */
     static void onAppOpen(Activity a) {
-        if (!enabled(a)) return;
+        if (!enabled(a)) {
+            JobScheduler jobs = a.getSystemService(JobScheduler.class);
+            if (jobs != null) jobs.cancel(JOB_ID);
+            return;
+        }
         schedule(a);
         if (System.currentTimeMillis() - prefs(a).getLong("last_check_ms", 0) > DAY_MS / 2)
             new Thread(() -> { try { check(a); } catch (Exception ignored) { } }, "update-check").start();

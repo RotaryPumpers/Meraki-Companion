@@ -79,7 +79,7 @@ final class ThingJournal {
             }
             outgoing.put(new JSONObject().put("shot",small).put("base",r.optJSONObject("thing_sync_base")));
         }
-        JSONObject result=transport.exchange(new JSONObject().put("version",1).put("shots",outgoing));
+        JSONObject result=transport.exchange(new JSONObject().put("version",1).put("shots",com.rotarypumpers.meraki.core.ShotPrivacy.exportShots(outgoing)));
         JSONObject aliases=result.getJSONObject("aliases");JSONArray reply=result.getJSONArray("shots");
         for(Iterator<String> it=aliases.keys();it.hasNext();){String date=it.next();byId.put(aliases.getString(date),byDate.get(date));}
         for(int i=0;i<reply.length();i++){
