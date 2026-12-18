@@ -1,8 +1,10 @@
 # Meraki Companion
 
 <p align="center">
-  <img src="branding/Meraki-Companion-Logo.png" width="124" alt="Meraki Companion cup and flow logo">
+  <a href="docs/videos/Setup-from-phone.mp4"><img src="docs/screenshots/hero.png" width="820" alt="Meraki Companion on a phone: a shot brewing inside the weight and time rings, and the Shot saved screen"></a>
 </p>
+
+<p align="center"><b><a href="https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.72-beta.6.0">Download Beta 6.0</a></b> · <a href="docs/videos/Setup-from-phone.mp4">Watch setup from the phone (44 s)</a></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Companion-0.4.72%20build%20145-7d987d" alt="Companion version 0.4.72 build 145">
