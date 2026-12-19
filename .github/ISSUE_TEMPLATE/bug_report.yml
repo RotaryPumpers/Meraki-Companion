@@ -10,10 +10,15 @@ body:
 
 
         Don't post your machine's serial number, IP or MAC address.
-  - type: input
+  - type: dropdown
     id: companion-version
     attributes:
       label: "Companion version (gear › Help & updates)"
+      options:
+        - Beta 6.1 (build 146)
+        - Beta 6.0 (build 145)
+        - Beta 5.5 or earlier
+        - Other / unknown
       description: "Copy the version shown in gear › Help & updates."
     validations:
       required: true
@@ -49,7 +54,7 @@ body:
     attributes:
       label: Machine voltage
       options:
-        - 110 V
+        - 120 V
         - 220–240 V
     validations:
       required: true

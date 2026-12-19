@@ -5,10 +5,15 @@ body:
   - type: markdown
     attributes:
       value: "Owners can report on the [Meraki Companion forum](https://rotarypumpers.com/forums/meraki-companion/) without a GitHub account."
-  - type: input
+  - type: dropdown
     id: companion-version
     attributes:
       label: "Companion version (gear › Help & updates)"
+      options:
+        - Beta 6.1 (build 146)
+        - Beta 6.0 (build 145)
+        - Beta 5.5 or earlier
+        - Other / unknown
     validations:
       required: true
   - type: textarea

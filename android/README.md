@@ -1,8 +1,8 @@
-# Meraki Companion 0.4.72 Beta 6.0
+# Meraki Companion 0.4.72 Beta 6.1
 
-Build 145 uses a local JDK 21 and Android SDK 35. Set JAVA_HOME to that JDK and COMPANION_VISUALIZER_CLIENT_ID to the registered public client ID before running the Gradle build.
+Build 146 uses a local JDK 21 and Android SDK 35. Set JAVA_HOME to that JDK and COMPANION_VISUALIZER_CLIENT_ID to the registered public client ID before running the Gradle build.
 
-Open this directory in Android Studio to build the app. The bundled APK is version code 145, minimum Android 8.0 (minSdk 26), and uses the same release certificate as public Beta 5.2 to 5.5 (SHA-256 7c2a4afc1d62416aab91dd1d84f8f17b8d4609aca5b71379a86ce8427ee91521).
+Open this directory in Android Studio to build the app. The bundled APK is version code 146, minimum Android 8.0 (minSdk 26), and uses the same release certificate as public Beta 5.2 to 5.5 (SHA-256 7c2a4afc1d62416aab91dd1d84f8f17b8d4609aca5b71379a86ce8427ee91521).
 
 Run `:app:testReleaseUnitTest`, `:app:testDemoUnitTest`, `:app:lintRelease` and `:app:assembleRelease`. `NativeScreensTest` and `EdgeCaseScreensTest` draw the screens with Robolectric native graphics at 395 × 880 dp and font size 150 %, using made-up data.
 

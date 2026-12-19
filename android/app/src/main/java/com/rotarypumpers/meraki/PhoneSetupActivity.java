@@ -180,8 +180,15 @@ public final class PhoneSetupActivity extends Activity {
   box.addView(text(checked.electrical==null?"Electrical readings unavailable":checked.electrical.summary(),17,FG));
   if(PhoneSetupEngine.supported(checked.electrical)){
    box.addView(text("Controller and mains readings match this package.",16,MUTED));
-   button(column,"Continue",this::confirm,true);
-  }else box.addView(text("This package requires V5.1.4, a 120 V machine and 60 Hz mains within the controller’s 85–135 V boot-check window. Check the readings before installing.",16,MUTED));
+   if(checked.electrical.factory==220){
+    box.addView(text("220 V machines: not yet tested on a real machine. Your machine software and controller match. Continue only if you're comfortable being an early tester.",16,FG));
+    android.widget.CheckBox consent=new android.widget.CheckBox(this);
+    consent.setText("I understand and want to continue");consent.setTextColor(FG);box.addView(consent);
+    button(column,"Continue",this::confirm,true);
+    View next=column.getChildAt(column.getChildCount()-1);next.setEnabled(false);
+    consent.setOnCheckedChangeListener((v,on)->next.setEnabled(on));
+   }else button(column,"Continue",this::confirm,true);
+  }else box.addView(text("This package requires controller V5.1.4, a 120 V or 220 V factory setting, 50 or 60 Hz, and mains within 85–135 V or 198–254 V respectively. Check the readings before installing.",16,MUTED));
   button(column,"Back",this::findPage,false);
  }
  private void confirm(){

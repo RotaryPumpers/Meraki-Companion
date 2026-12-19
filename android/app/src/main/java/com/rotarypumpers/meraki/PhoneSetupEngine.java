@@ -17,6 +17,7 @@ final class PhoneSetupEngine {
  }
  static final String DISPLAY="434068e7deb042ec6d6b98d004ce83f8dc2a1a178c4df927335c662369346281";
  static final String STOCK="a73659ce00c36521248fcd73514b3b79e8ba0ec388a04a00f552159ef19e9226";
+ static final long INSTALLER_SIZE=7602336L;
  static final String SELF="RP_BETA_INSTALL_SELF_TEST_OK version=0.2.4 device_access=no cold_switch=yes";
  static final class Electrical {
   final String mcu;final Integer factory,volts,hz,minVolts,maxVolts;
@@ -200,22 +201,24 @@ final class PhoneSetupEngine {
   Object value=r.opt(index);if(!(value instanceof Number))return null;
   int n=((Number)value).intValue();return n>=0&&n<=65535?n:null;
  }
- // MEM03 5.1.4 boot-check window from Meraki+ docs/mains-voltage.md.
- // The bundled installer supports the US 120 V / 60 Hz profile only.
- // This screen is not a mains calibration or a hardware rating check.
+ // Apply the same inclusive limits to every idle sample in the installer.
  static boolean supported(Electrical e){
-  return e!=null&&"V5.1.4".equals(e.mcu)&&Integer.valueOf(120).equals(e.factory)&&
-   Integer.valueOf(60).equals(e.hz)&&e.minVolts!=null&&e.maxVolts!=null&&e.minVolts>=85&&e.maxVolts<=135;
+  if(e==null||!"V5.1.4".equals(e.mcu)||e.factory==null||e.hz==null||
+     (e.hz!=50&&e.hz!=60)||e.minVolts==null||e.maxVolts==null||
+     e.minVolts>e.maxVolts)return false;
+  if(e.factory==120)return e.minVolts>=85&&e.maxVolts<=135;
+  if(e.factory==220)return e.minVolts>=198&&e.maxVolts<=254;
+  return false;
  }
  static void requireSupported(Electrical e)throws SetupFailure{
   if(!supported(e))throw new SetupFailure("Electrical compatibility",e==null?"No consistent readings":e.summary(),
-   "This package requires controller V5.1.4, a 120 V machine and 60 Hz mains with readings within the controller’s 85–135 V boot-check window. Nothing was installed.");
+   "This package requires controller V5.1.4, a 120 V or 220 V factory setting, 50 or 60 Hz, and mains within 85–135 V or 198–254 V respectively. Nothing was installed.");
  }
  /** Interpret the verified installer's structured plan. Never accept an unknown state. */
  static void requireInstallPlan(JSONObject plan)throws SetupFailure{
   if(!"beta-0.3.0".equals(plan.optString("release")))
    throw new SetupFailure("Installer release","Unexpected release","This installer does not match the package. Nothing was installed.");
-  if(!"us-110".equals(plan.optString("supported_profile"))||!"5.1.4".equals(plan.optString("operator_confirmed_mcu_required")))
+  if(!"120-or-220".equals(plan.optString("supported_profile"))||!"5.1.4".equals(plan.optString("operator_confirmed_mcu_required")))
    throw new SetupFailure("Installer compatibility","Profile or controller mismatch","This installer does not match the machine. Nothing was installed.");
   if(!plan.optBoolean("storage_headroom_ok",false))
    throw new SetupFailure("Machine storage","Available "+plan.optLong("available_bytes",-1)+" bytes; required "+plan.optLong("required_stage_bytes",-1)+" bytes","There is not enough verified storage. Nothing was installed.");
@@ -281,19 +284,19 @@ final class PhoneSetupEngine {
   String boot=s.command("base64 /customer/demo.sh");
   svc.saveBackup(boot,current.startup,current.display);
   String tool="/tmp/rp-phone-"+nonce;
+  String capture=tool+"-idle";
   boolean downloaded=false, staged=false, activated=false, starting=false;
   try{
    svc.progress(SetupProgress.COPY.message);
    svc.progress("Checking that the machine is idle");
-   String capture=tool+"-idle";
-   try{
+   {
     Electrical electrical=verifyIdle(s, capture, svc.payloadUrl(), current.pid);
     requireSupported(electrical);
     if(prior.electrical==null||!electrical.mcu.equals(prior.electrical.mcu)||
       !electrical.factory.equals(prior.electrical.factory)||!electrical.hz.equals(prior.electrical.hz))
      throw new SetupFailure("Electrical compatibility","Readings changed since compatibility check","Check compatibility again. Nothing was installed.");
-   }finally{try{s.command("rm -f "+capture);}catch(Exception ignored){}}
-   fetchVerified(s,tool,svc.installerUrl(),7471264L,svc.installerSha(),"Installer");
+   }
+   fetchVerified(s,tool,svc.installerUrl(),INSTALLER_SIZE,svc.installerSha(),"Installer");
    downloaded=true;
    if(!s.command("chmod 700 "+tool+" && "+tool+" --self-test").equals(SELF))throw new IOException("Installer check failed.");
    JSONObject plan;
@@ -303,7 +306,7 @@ final class PhoneSetupEngine {
    svc.progress(SetupProgress.INSTALL.message);
    // A failed stage can leave a journal. The guarded abort only accepts an unchanged stock startup.
    staged=true;
-   verifiedAction(s.command(tool+" --stage --source "+svc.payloadUrl()+" --machine-profile us-110 --mcu-version 5.1.4"),"stage");
+   verifiedAction(s.command(tool+" --stage --source "+svc.payloadUrl()+" --machine-profile 120-or-220 --mcu-version 5.1.4 --electrical-capture "+capture+""),"stage");
    SecurePairing pairing=PairingRecovery.read(s,host);
    svc.progress(SetupProgress.START.message);
    verifiedAction(s.command(tool+" --activate"),"activate");
@@ -336,6 +339,6 @@ final class PhoneSetupEngine {
    if(starting&&failure instanceof SetupFailure)throw failure;
    if(starting)throw new SetupFailure("Service launch","Launch or connection did not complete","Keep the backup. Use Pair this phone to check the installed service; do not reinstall.");
    throw failure;
-  }finally{try{s.command("rm -f "+tool);}catch(Exception ignored){}}
+  }finally{try{s.command("rm -f "+tool+" "+capture);}catch(Exception ignored){}}
  }
 }

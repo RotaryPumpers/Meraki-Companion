@@ -12,13 +12,13 @@
 https://github.com/user-attachments/assets/69837635-6748-4ed8-a9be-f853203becb2
 
 
-<p align="center"><b><a href="https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.72-beta.6.0">Download Beta 6.0</a></b> · <a href="docs/videos/Setup-from-phone.mp4">Watch setup from the phone (44 s)</a></p>
+<p align="center"><b><a href="https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.72-beta.6.1">Download Beta 6.1</a></b> · <a href="docs/videos/Setup-from-phone.mp4">Watch setup from the phone (44 s)</a></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Companion-0.4.72%20build%20145-7d987d" alt="Companion version 0.4.72 build 145">
+  <img src="https://img.shields.io/badge/Companion-0.4.72%20build%20146-7d987d" alt="Companion version 0.4.72 build 146">
   <img src="https://img.shields.io/badge/Android-8.0%2B-454a4d" alt="Android 8.0 or later">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MPL--2.0-454a4d" alt="Mozilla Public License 2.0"></a>
-  <img src="https://img.shields.io/badge/status-Beta%206.0-7d987d" alt="Beta 6.0">
+  <img src="https://img.shields.io/badge/status-Beta%206.1-7d987d" alt="Beta 6.1">
 </p>
 
 **Meraki Companion** is an independent Android app for Meraki espresso owners. Follow an extraction as it happens, replay and compare your shots, and keep the recipe and tasting notes together so you can dial in your next cup.
@@ -26,12 +26,12 @@ https://github.com/user-attachments/assets/69837635-6748-4ed8-a9be-f853203becb2
 > [!CAUTION]
 > **Installing Companion on your machine is at your own risk.** It changes how the Meraki display starts. If something goes wrong, the display may not start, and in the worst case the machine may not work until it is repaired ("bricked"). It may affect your warranty or service. Companion is not made, approved or supported by MerakiTech. Read [Before you install](#before-you-install) first.
 
-## Beta 6.0: set up from your phone
+## Beta 6.1: set up from your phone
 
-[Download Beta 6.0 (build 145)](https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.72-beta.6.0)
+[Download Beta 6.1 (build 146)](https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.72-beta.6.1)
 
 - **Needs Android 8.0 or newer.** Older phones can't install it.
-- **Machine setup needs a US 120 V Meraki with display 1.1.1-70 and controller 5.1.4.** Setup checks this first and stops on any other machine, without changing anything.
+- **Machine setup needs display 1.1.1-70 and controller 5.1.4.** Setup checks the factory voltage, measured mains and 50 or 60 Hz frequency. The 120 V window is 85–135 V and the 220 V window is 198–254 V. 220 V machines are untested on real hardware; setup asks for confirmation.
 - **No computer needed.** Set up, pair and remove Companion on the machine from the app.
 
 **Installed Companion?** Let us know how it went in the [Meraki Companion forum](https://rotarypumpers.com/forums/meraki-companion/):
@@ -68,7 +68,7 @@ For owner test results and known limitations, see the **[Beta Test Kit guide](BE
 
 ## Contents
 
-- [Beta 6.0](#beta-60-set-up-from-your-phone)
+- [Beta 6.1](#beta-61-set-up-from-your-phone)
 - [Before you install](#before-you-install)
 - [Beta Test Kit](#beta-test-kit)
 - [Features](#features)
@@ -102,13 +102,13 @@ See the [full feature reference](docs/FEATURES.md) for details, optional integra
 | --- | --- |
 | **Build the preview** | Android Studio, Android SDK Platform 35, and a JDK 21 Gradle runtime. See the [build instructions](android/README.md#build). |
 | **Run the app** | **Android 8.0 or newer.** Android refuses to install it on older versions. An emulator works for offline features. |
-| **Set up the machine** | A US 120 V Meraki with display 1.1.1-70 and controller 5.1.4, on the same home Wi-Fi as the phone. |
+| **Set up the machine** | A 120 V or 220–240 V Meraki with display 1.1.1-70 and controller 5.1.4, on the same home Wi-Fi as the phone. |
 | **Record live** | Companion set up on the machine (from the app), and the phone and machine on the same home Wi-Fi. |
 | **Apply recipe settings** | A paired machine with the corresponding settings service enabled. |
 
 ## Quick start
 
-1. Install the Beta 6.0 APK on your Android phone (Android 8.0 or newer). To build from source, see the [Android build instructions](android/README.md#build).
+1. Install the Beta 6.1 APK on your Android phone (Android 8.0 or newer). To build from source, see the [Android build instructions](android/README.md#build).
 2. Read [Before you install](#before-you-install).
 3. Open **gear › Machine connection › Set up your Meraki**. Setup finds the machine, checks it, saves a backup of the original startup, installs and pairs the phone. The app asks you to accept the risks before it installs.
 4. Open **Record** and pull a shot.
@@ -172,7 +172,7 @@ Read this before you set up Companion on your machine. The app shows the same wa
 - **It changes your machine.** Setup adds a small service and changes how the display starts. It does not change the controller firmware or replace the Meraki display program.
 - **Something can go wrong.** A power cut, a dropped connection or a fault in Companion can stop the display from starting. In the worst case the machine may not work until it is repaired ("bricked").
 - **Your warranty or service may be affected.** Ask the seller or manufacturer before you install if that matters to you.
-- **Only one machine type is supported:** US 120 V, display 1.1.1-70, controller 5.1.4. Setup checks this and stops on anything else.
+- **Compatibility is checked before installation:** display 1.1.1-70, controller 5.1.4, and matching factory voltage, mains voltage and frequency. 220 V machines are early testers.
 - **During setup,** keep the machine on and idle and keep Companion open until it finishes.
 - **There is a way back,** but no guarantee. A backup of the original startup is saved on the phone before anything changes, and **Remove Companion from the machine** puts it back. The backup lives inside the app, so don't uninstall the app while Companion is on the machine.
 
@@ -184,7 +184,7 @@ Everything happens in **gear › Machine connection**:
 - **Remove Companion from the machine** restores the original startup. **Keep recovery** makes a later reinstall quicker. **Remove everything (clean)** leaves no Companion files on the machine. Your shots and recipes stay on the phone.
 - **Machine software** shows which version of Companion's service is on the machine. New versions of that service will install from here. Companion never updates Meraki's own firmware or display software.
 
-The owner set up and removed Companion from the phone several times on display 1.1.1-70 (December 2026), including a clean removal and reinstall with the Beta 6.0 test builds. See the [owner test notes](BETA-TEST-KIT.md).
+The owner set up and removed Companion from the phone several times on display 1.1.1-70 (December 2026), including a clean removal and reinstall with the Beta 6.0 and 6.1 test builds. See the [owner test notes](BETA-TEST-KIT.md).
 
 If a step stops, keep the backup and do what the app says. Don't keep retrying. Ask in the [forum](https://rotarypumpers.com/forums/meraki-companion/) first.
 

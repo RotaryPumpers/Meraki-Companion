@@ -1,5 +1,11 @@
 # Meraki Companion changelog
 
+## Beta 6.1 · build 146 · December 2026
+
+- Setup now accepts matching 120 V and 220 V machines at 50 or 60 Hz, with display 1.1.1-70 and controller 5.1.4. The measured ranges are 85–135 V and 198–254 V respectively.
+- 220 V setup requires confirmation of the early-test warning. It has not been tested on a real 220 V machine.
+- The installer checks voltage and frequency on the machine before installing. Existing 120 V owners do not need a machine-side update.
+
 ## Beta 6.0 · build 145 · December 2026
 
 **Needs Android 8.0 or newer.** Companion's service on the machine is beta-0.3.0.
