@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Config(sdk=35)
 public class InstallWarningTest {
  @Test public void namesTheRisksAndTheOnlySupportedMachine(){
-  for(String s:new String[]{"bricked","warranty","1.1.1-70","5.1.4","120 V","own risk","not made, approved or supported by MerakiTech","not guaranteed"})
+  for(String s:new String[]{"bricked","warranty","1.1.1-70","5.1.4","120 V","220 V","own risk","not made, approved or supported by MerakiTech","not guaranteed"})
    Assert.assertTrue(s,InstallWarning.TEXT.contains(s));
  }
  @Test public void installOnlyAfterTheBoxIsTicked(){

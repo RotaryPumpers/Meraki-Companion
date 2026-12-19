@@ -1,6 +1,6 @@
 # Meraki Companion feature reference
 
-**Version covered:** Meraki Companion Beta 6.0 (Android 0.4.72, build 145). This reference follows the app's screens and tools. [Build instructions and validation results](../android/README.md)
+**Version covered:** Meraki Companion Beta 6.1 (Android 0.4.72, build 146). This reference follows the app's screens and tools. [Build instructions and validation results](../android/README.md)
 
 ## Contents
 

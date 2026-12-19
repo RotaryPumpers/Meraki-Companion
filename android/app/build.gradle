@@ -9,7 +9,7 @@ android {
     buildFeatures { buildConfig true }
     namespace 'com.rotarypumpers.meraki'
     compileSdk 35
-    defaultConfig { applicationId 'com.rotarypumpers.meraki'; minSdk 26; targetSdk 35; versionCode 145; versionName '0.4.72-beta.6.0'; manifestPlaceholders = [appLabel: 'Meraki Companion'] }
+    defaultConfig { applicationId 'com.rotarypumpers.meraki'; minSdk 26; targetSdk 35; versionCode 146; versionName '0.4.72-beta.6.1'; manifestPlaceholders = [appLabel: 'Meraki Companion'] }
     defaultConfig {
         buildConfigField 'String', 'VISUALIZER_CLIENT_ID', '"' + visualizerClientId + '"'
     }

@@ -12,7 +12,7 @@ import java.util.zip.*;
 
 /** Serves only verified, bundled files to the selected local machine while setup runs. */
 final class LocalBundle implements AutoCloseable {
- static final String INSTALLER_SHA="01f225fb176dd595e35438122050a01dde547cc9aa7631c4c9038a9d422cf1c4";
+ static final String INSTALLER_SHA="584491abafee1708640551c91a1f9ed062f309f6de5a8daca37636008d6dd24e";
  private static final String PACKAGE_SHA="9524f8fea3ae17f62300a1cce2cf1f71b9e81f79fef3c6c6edc805df7f2ebfe5";
  private final File dir;
  private LocalFileServer server;

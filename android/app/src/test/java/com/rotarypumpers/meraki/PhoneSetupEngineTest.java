@@ -31,13 +31,13 @@ public class PhoneSetupEngineTest {
    if(c.contains("RP_FETCH_RC=")){
     fetches++;
     if(mode.equals("truncated")||(mode.equals("partial")&&fetches<=2))return "RP_FETCH_RC=0 SIZE=13032";
-    return c.contains("rp-capture-armv7")?"RP_FETCH_RC=0 SIZE=70532":"RP_FETCH_RC=0 SIZE=7471264";
+    return c.contains("rp-capture-armv7")?"RP_FETCH_RC=0 SIZE=70532":"RP_FETCH_RC=0 SIZE=7602336";
    }
    if(c.startsWith("sha256sum /tmp/"))return (c.endsWith("-idle")?"78cff842c85a653fd174918bc43544a385792205f59373eb61760d7b6dd1b2fa":"18259ffa8b142de6d19a5eb6ec10251b9b4aeb0aadaa9a8fca903281a1a07e51")+"  "+c.substring(10);
    if(c.startsWith("chmod 700 ")&&c.contains("RP_CHMOD_OK"))return mode.equals("chmodfail")?"":"RP_CHMOD_OK";
    if(c.contains("RP_IDLE_RC="))return mode.equals("idleerror")?"RP_CAPTURE_ERROR: cannot open process memory read-only\nRP_IDLE_RC=2":idleSamples("773");
    if(c.contains("--self-test"))return PhoneSetupEngine.SELF;
-   if(c.contains("--plan"))return "{\"release\":\"beta-0.3.0\",\"supported_profile\":\"us-110\",\"operator_confirmed_mcu_required\":\"5.1.4\",\"storage_headroom_ok\":true,\"memory_headroom_ok\":true,\"install_preflight\":{\"ready\":true,\"kind\":\"fresh\",\"check\":\"Stock startup\",\"reason\":\"No retained recovery directory\"},\"state\":\"not installed or recovery unavailable\",\"detail\":\"lstat /customer/rotarypumpers-beta-recovery: no such file or directory\"}";
+   if(c.contains("--plan"))return "{\"release\":\"beta-0.3.0\",\"supported_profile\":\"120-or-220\",\"operator_confirmed_mcu_required\":\"5.1.4\",\"storage_headroom_ok\":true,\"memory_headroom_ok\":true,\"install_preflight\":{\"ready\":true,\"kind\":\"fresh\",\"check\":\"Stock startup\",\"reason\":\"No retained recovery directory\"},\"state\":\"not installed or recovery unavailable\",\"detail\":\"lstat /customer/rotarypumpers-beta-recovery: no such file or directory\"}";
    if(c.contains("--stage"))return result(mode.equals("stagefail")?"failed":"verified","stage");
    if(c.startsWith("cat /customer/"))return "{\"protocol\":\"rp-secure-stream-v1\",\"certificate_sha256\":\""+"a".repeat(64)+"\",\"token\":\""+"b".repeat(64)+"\",\"port\":9443}";
    if(c.contains("--activate")){activated=true;return result("verified","activate");}
@@ -187,11 +187,20 @@ public class PhoneSetupEngineTest {
   r[80]=0xffff;assertNull(PhoneSetupEngine.decodeMcu(new org.json.JSONArray(r)));
   for(PhoneSetupEngine.Electrical bad:new PhoneSetupEngine.Electrical[]{
    null,new PhoneSetupEngine.Electrical(null,120,122,60),new PhoneSetupEngine.Electrical("V5.1.3",120,122,60),
-   new PhoneSetupEngine.Electrical("V5.1.4",220,220,50),new PhoneSetupEngine.Electrical("V5.1.4",120,122,50),
+   new PhoneSetupEngine.Electrical("V5.1.4",220,122,50),new PhoneSetupEngine.Electrical("V5.1.4",120,230,50),new PhoneSetupEngine.Electrical("V5.1.4",120,122,55),
    new PhoneSetupEngine.Electrical("V5.1.4",120,0,60),new PhoneSetupEngine.Electrical("V5.1.4",120,150,60)}){
    try{PhoneSetupEngine.requireSupported(bad);fail();}catch(PhoneSetupEngine.SetupFailure expected){assertEquals("Electrical compatibility",expected.check);}
   }
   PhoneSetupEngine.requireSupported(e);
+  assertTrue(PhoneSetupEngine.supported(new PhoneSetupEngine.Electrical("V5.1.4",220,230,50)));
+  assertTrue(PhoneSetupEngine.supported(new PhoneSetupEngine.Electrical("V5.1.4",120,122,50)));
+  assertTrue(PhoneSetupEngine.supported(new PhoneSetupEngine.Electrical("V5.1.4",220,230,60)));
+  for(int[] v:new int[][]{{120,85},{120,135},{220,198},{220,254}})
+   assertTrue(PhoneSetupEngine.supported(new PhoneSetupEngine.Electrical("V5.1.4",v[0],v[1],50)));
+  for(int[] v:new int[][]{{120,84},{120,136},{220,197},{220,255}})
+   assertFalse(PhoneSetupEngine.supported(new PhoneSetupEngine.Electrical("V5.1.4",v[0],v[1],50)));
+  assertFalse(PhoneSetupEngine.supported(new PhoneSetupEngine.Electrical("V5.1.3",220,230,50)));
+  assertFalse(PhoneSetupEngine.supported(new PhoneSetupEngine.Electrical("V5.1.4",220,230,50,197,230)));
  }
 
  @Test public void liveElectricalSummaryUsesOnlyDetectedFields() {
@@ -204,16 +213,16 @@ public class PhoneSetupEngineTest {
   assertNull(PhoneSetupEngine.fromLive(new com.rotarypumpers.meraki.core.Sample(1,new int[72],new int[13],"test")));
   assertNull(PhoneSetupEngine.fromLive(null));
  }
- @Test public void liveSummaryDisplaysUnsupportedVoltageWithoutApprovingInstall() {
+ @Test public void liveSummaryDisplaysSupported220Voltage() {
   int[] r=new int[112];r[80]=0x3556;r[81]=0x312e;r[82]=0x342e;r[67]=220;r[49]=230;r[61]=50;
   PhoneSetupEngine.Electrical e=PhoneSetupEngine.fromLive(new com.rotarypumpers.meraki.core.Sample(1,r,new int[13],"test"));
   assertEquals("Controller V5.1.4 · 220 V machine · 230 V / 50 Hz",e.summary());
-  assertFalse(PhoneSetupEngine.supported(e));
+  assertTrue(PhoneSetupEngine.supported(e));
  }
 
  @Test public void retainedRecoveryPlanIsAcceptedAndFailuresNameTheCheck()throws Exception{
   org.json.JSONObject plan=new org.json.JSONObject()
-   .put("release","beta-0.3.0").put("supported_profile","us-110").put("operator_confirmed_mcu_required","5.1.4")
+   .put("release","beta-0.3.0").put("supported_profile","120-or-220").put("operator_confirmed_mcu_required","5.1.4")
    .put("storage_headroom_ok",true).put("memory_headroom_ok",true).put("state","installed")
    .put("install_preflight",new org.json.JSONObject().put("ready",true).put("kind","retained")
     .put("check","Retained recovery").put("reason","Stock startup and retained pairing verified"));
@@ -227,7 +236,7 @@ public class PhoneSetupEngineTest {
  }
  @Test public void unrecognizedRecoveryPlanIsNeverAccepted()throws Exception{
   org.json.JSONObject plan=new org.json.JSONObject()
-   .put("release","beta-0.3.0").put("supported_profile","us-110").put("operator_confirmed_mcu_required","5.1.4")
+   .put("release","beta-0.3.0").put("supported_profile","120-or-220").put("operator_confirmed_mcu_required","5.1.4")
    .put("storage_headroom_ok",true).put("memory_headroom_ok",true).put("state","installed");
   try{PhoneSetupEngine.requireInstallPlan(plan);fail();}
   catch(PhoneSetupEngine.SetupFailure e){assertEquals("Installer preflight",e.check);}

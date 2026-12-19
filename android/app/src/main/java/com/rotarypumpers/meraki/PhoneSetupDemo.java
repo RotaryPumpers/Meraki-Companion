@@ -17,12 +17,12 @@ final class PhoneSetupDemo implements PhoneSetupEngine.Shell {
   if(c.equals("sha256sum /customer/demo.sh"))return PhoneSetupEngine.STOCK+"  /customer/demo.sh";
   if(c.startsWith("pidof "))return "";
   if(c.equals("base64 /customer/demo.sh"))return "simulated";
-  if(c.contains("RP_FETCH_RC="))return c.contains("rp-capture-armv7")?"RP_FETCH_RC=0 SIZE=70532":"RP_FETCH_RC=0 SIZE=7471264";
+  if(c.contains("RP_FETCH_RC="))return c.contains("rp-capture-armv7")?"RP_FETCH_RC=0 SIZE=70532":"RP_FETCH_RC=0 SIZE=7602336";
   if(c.startsWith("sha256sum /tmp/"))return (c.endsWith("-idle")?"78cff842c85a653fd174918bc43544a385792205f59373eb61760d7b6dd1b2fa":LocalBundle.INSTALLER_SHA)+"  "+c.substring(10);
   if(c.startsWith("chmod 700 ")&&c.contains("RP_CHMOD_OK"))return "RP_CHMOD_OK";
   if(c.contains("RP_IDLE_RC="))return "busy".equals(scenario)?"RP_CAPTURE_ERROR: cannot open process memory read-only\nRP_IDLE_RC=2":idleSamples("773");
   if(c.contains("--self-test"))return PhoneSetupEngine.SELF;
-  if(c.contains("--plan"))return "{\"release\":\"beta-0.3.0\",\"supported_profile\":\"us-110\",\"operator_confirmed_mcu_required\":\"5.1.4\",\"storage_headroom_ok\":true,\"memory_headroom_ok\":true,\"install_preflight\":{\"ready\":true,\"kind\":\"fresh\",\"check\":\"Stock startup\",\"reason\":\"No retained recovery directory\"},\"state\":\"not installed or recovery unavailable\",\"detail\":\"lstat /customer/rotarypumpers-beta-recovery: no such file or directory\"}";
+  if(c.contains("--plan"))return "{\"release\":\"beta-0.3.0\",\"supported_profile\":\"120-or-220\",\"operator_confirmed_mcu_required\":\"5.1.4\",\"storage_headroom_ok\":true,\"memory_headroom_ok\":true,\"install_preflight\":{\"ready\":true,\"kind\":\"fresh\",\"check\":\"Stock startup\",\"reason\":\"No retained recovery directory\"},\"state\":\"not installed or recovery unavailable\",\"detail\":\"lstat /customer/rotarypumpers-beta-recovery: no such file or directory\"}";
   if(c.contains("--stage")){if("wifi".equals(scenario)){disconnected=true;throw new IOException("Wi-Fi disconnected.");}return result("stage","stagefail".equals(scenario)?"failed":"verified");}
   if(c.startsWith("cat /customer/"))return "{\"protocol\":\"rp-secure-stream-v1\",\"certificate_sha256\":\""+"a".repeat(64)+"\",\"token\":\""+"b".repeat(64)+"\",\"port\":9443}";
   for(String a:new String[]{"activate","confirm-live","abort-prepared","abort-first-install"})if(c.contains("--"+a))return result(a,"verified");
