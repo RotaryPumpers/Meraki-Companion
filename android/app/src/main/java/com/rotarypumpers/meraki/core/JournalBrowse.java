@@ -18,18 +18,17 @@ public final class JournalBrowse {
   for(int i=0;i<source.length();i++){JSONObject s=source.optJSONObject(i);if(s==null)continue;
    if(filter==4?!ShotInsights.shortEvent(s):ShotInsights.shortEvent(s))continue;
    if(filter==1&&!s.optBoolean("favourite")||filter==2&&review(s)||filter==3&&!review(s))continue;
-   String hay=name(s)+" "+s.optString("notes")+" "+localTime(s.optString("start_utc"))+" "+s.optString("start_utc");
+   String hay=name(s)+(ShotDose.manual(s)?" Entered by hand":"")+" "+s.optString("notes")+" "+localTime(s.optString("start_utc"))+" "+s.optString("start_utc");
    if(!hay.toLowerCase(Locale.ROOT).contains(q))continue;rows.add(s);
   }
   rows.sort((a,b)->{Instant x=when(a),y=when(b);if(x==null)return y==null?0:1;if(y==null)return -1;return oldest?x.compareTo(y):y.compareTo(x);});
   JSONArray result=new JSONArray();for(JSONObject s:rows)result.put(s);return result;
  }
  public static String doseAndRatio(JSONObject s){
-  JSONObject g=s.optJSONObject("grind_workflow");double dose=g==null?Double.NaN:g.optDouble("settled_dose_g",Double.NaN);boolean measured=Double.isFinite(dose)&&dose>0;
-  if(!measured)dose=s.optDouble("dose_target_g",Double.NaN);
+  double dose=ShotDose.forRatio(s);boolean measured=Double.isFinite(ShotDose.measured(s));
   double yield=s.optDouble("settled_yield_g",Double.NaN);
   if(!Double.isFinite(dose)||dose<=0)return "Dose unavailable";
-  String result=String.format(Locale.US,measured?"Preceding grind %.1f g":"Target dose %.1f g",dose);
+  String result=String.format(Locale.US,ShotDose.isEntered(s)?"%.1f g (entered)":measured?"Preceding grind %.1f g":"Target dose %.1f g",dose);
   if(Double.isFinite(yield)&&yield>=0)result+=String.format(Locale.US," · Ratio 1:%.2f",yield/dose);
   return result;
  }

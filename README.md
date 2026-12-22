@@ -12,13 +12,13 @@
 https://github.com/user-attachments/assets/69837635-6748-4ed8-a9be-f853203becb2
 
 
-<p align="center"><b><a href="https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.72-beta.6.1">Download Beta 6.1</a></b> · <a href="docs/videos/Setup-from-phone.mp4">Watch setup from the phone (44 s)</a></p>
+<p align="center"><b><a href="https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.72-beta.6.2">Download Beta 6.2</a></b> · <a href="docs/videos/Setup-from-phone.mp4">Watch setup from the phone (44 s)</a></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Companion-0.4.72%20build%20146-7d987d" alt="Companion version 0.4.72 build 146">
+  <img src="https://img.shields.io/badge/Companion-0.4.72%20build%20155-7d987d" alt="Companion version 0.4.72 build 155">
   <img src="https://img.shields.io/badge/Android-8.0%2B-454a4d" alt="Android 8.0 or later">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MPL--2.0-454a4d" alt="Mozilla Public License 2.0"></a>
-  <img src="https://img.shields.io/badge/status-Beta%206.1-7d987d" alt="Beta 6.1">
+  <img src="https://img.shields.io/badge/status-Beta%206.2-7d987d" alt="Beta 6.2">
 </p>
 
 **Meraki Companion** is an independent Android app for Meraki espresso owners. Follow an extraction as it happens, replay and compare your shots, and keep the recipe and tasting notes together so you can dial in your next cup.
@@ -26,9 +26,9 @@ https://github.com/user-attachments/assets/69837635-6748-4ed8-a9be-f853203becb2
 > [!CAUTION]
 > **Installing Companion on your machine is at your own risk.** It changes how the Meraki display starts. If something goes wrong, the display may not start, and in the worst case the machine may not work until it is repaired ("bricked"). It may affect your warranty or service. Companion is not made, approved or supported by MerakiTech. Read [Before you install](#before-you-install) first.
 
-## Beta 6.1: set up from your phone
+## Beta 6.2: set up from your phone
 
-[Download Beta 6.1 (build 146)](https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.72-beta.6.1)
+[Download Beta 6.2 (build 155)](https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.72-beta.6.2)
 
 - **Needs Android 8.0 or newer.** Older phones can't install it.
 - **Machine setup needs display 1.1.1-70 and controller 5.1.4.** Setup checks the factory voltage, measured mains and 50 or 60 Hz frequency. The 120 V window is 85–135 V and the 220 V window is 198–254 V. 220 V machines are untested on real hardware; setup asks for confirmation.
@@ -39,9 +39,23 @@ your machine, your phone, and anything that didn't work. It helps us know who's 
 
 ### What's new
 
-A new look throughout. **Record** shows grinding and brewing inside two rings: copper for weight, green for time, with the recipe's time window shaded. Rate the shot as soon as it's saved. **Shots** has a Dialing in chart and groups shots by day. **Recipes** shows your bag photos. **Care** puts warm-up, backflush, descale and water on one page.
+- Ghost shot: your reference shot is drawn as a faint curve behind the shot you're pulling, so you can see if you're running faster or slower. Pick any saved shot with "Use as ghost". A short explanation shows when you turn it on (also in Help).
+- Dial-in hints with real numbers: after a shot Companion says what happened and what to change, e.g. "Shot took 32.0 s; target 24–27 s. Set grinder from 12 to 13."
+- Apply now shows the exact change before you tap it (e.g. "Apply · Dose 18.0 → 18.2 g"), with Undo. Apply only appears on your newest shot. Grind is always advice only; Companion never changes the grinder.
+- Add shot: enter a shot by hand if you forgot to record it.
+- Enter dose: if the grind wasn't recorded, type the dose from the machine's screen and Companion uses it for the ratio and hints.
+- Boiler and group head temperatures saved with every shot.
+- Optional MQTT / Home Assistant live readings (off by default). This adds Android's foreground service permissions, used only when you turn it on.
+- Build number shown in About.
+- Shot exports are named by date and time (meraki-shot-2026-12-22-0722.json).
+
+**Validation:** 271 tests passed, 0 failed, 4 skipped (opt-in MQTT tests). Release lint: 0 errors, 132 warnings.
 
 Companion's service for the machine, **beta-0.3.0**, is installed from the phone: **gear › Machine connection › Set up your Meraki**. See the [changelog](CHANGELOG.md) for everything since Beta 5.5.
+
+### Already using Beta 6.1?
+
+Install Beta 6.2 over 6.1; no machine-side update is required. Back up first.
 
 ### Already using Beta 5.x?
 
@@ -64,11 +78,11 @@ you'd rather change the machine's own interface, check it out.
 
 For owner test results and known limitations, see the **[Beta Test Kit guide](BETA-TEST-KIT.md)**.
 
-> **Older versions:** Beta 5.5 and earlier are superseded by 6.0. The Beta 5.4 Mac kit is kept only to remove beta-0.2.5 from a machine. Beta 5.1 and earlier were built for display 1.1.1-69 and are no longer supported.
+> **Older versions:** Beta 5.5 and earlier are superseded by 6.2. The Beta 5.4 Mac kit is kept only to remove beta-0.2.5 from a machine. Beta 5.1 and earlier were built for display 1.1.1-69 and are no longer supported.
 
 ## Contents
 
-- [Beta 6.1](#beta-61-set-up-from-your-phone)
+- [Beta 6.2](#beta-62-set-up-from-your-phone)
 - [Before you install](#before-you-install)
 - [Beta Test Kit](#beta-test-kit)
 - [Features](#features)
@@ -108,7 +122,7 @@ See the [full feature reference](docs/FEATURES.md) for details, optional integra
 
 ## Quick start
 
-1. Install the Beta 6.1 APK on your Android phone (Android 8.0 or newer). To build from source, see the [Android build instructions](android/README.md#build).
+1. Install the Beta 6.2 APK on your Android phone (Android 8.0 or newer). To build from source, see the [Android build instructions](android/README.md#build).
 2. Read [Before you install](#before-you-install).
 3. Open **gear › Machine connection › Set up your Meraki**. Setup finds the machine, checks it, saves a backup of the original startup, installs and pairs the phone. The app asks you to accept the risks before it installs.
 4. Open **Record** and pull a shot.
@@ -216,6 +230,8 @@ For a GitHub issue, include the Companion version, Android version, and what you
 Thanks to **Claude (Anthropic)** for helping investigate the removal failures and review the clean-reinstall test.
 
 ## License
+
+Eclipse Paho Java MQTT v3 client 1.2.5 is dual-licensed under EPL-2.0 and EDL-1.0. See [third-party notices](android/Third-Party-Notices/Eclipse-Paho-NOTICE.txt).
 
 Companion’s original source is licensed under the [Mozilla Public License 2.0](LICENSE). Third-party dependencies and fonts retain their own terms.
 

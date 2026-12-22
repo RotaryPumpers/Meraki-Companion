@@ -1,12 +1,16 @@
-# Meraki Companion 0.4.72 Beta 6.1
+# Meraki Companion 0.4.72 Beta 6.2
 
-Build 146 uses a local JDK 21 and Android SDK 35. Set JAVA_HOME to that JDK and COMPANION_VISUALIZER_CLIENT_ID to the registered public client ID before running the Gradle build.
+Build 155 uses a local JDK 21 and Android SDK 35. Set JAVA_HOME to that JDK and COMPANION_VISUALIZER_CLIENT_ID to the registered public client ID before running the Gradle build.
 
-Open this directory in Android Studio to build the app. The bundled APK is version code 146, minimum Android 8.0 (minSdk 26), and uses the same release certificate as public Beta 5.2 to 5.5 (SHA-256 7c2a4afc1d62416aab91dd1d84f8f17b8d4609aca5b71379a86ce8427ee91521).
+Open this directory in Android Studio to build the app. The release APK is version code 155, minimum Android 8.0 (minSdk 26), and uses the same release certificate as public Beta 5.2 to 5.5 (SHA-256 7c2a4afc1d62416aab91dd1d84f8f17b8d4609aca5b71379a86ce8427ee91521).
 
-Run `:app:testReleaseUnitTest`, `:app:testDemoUnitTest`, `:app:lintRelease` and `:app:assembleRelease`. `NativeScreensTest` and `EdgeCaseScreensTest` draw the screens with Robolectric native graphics at 395 × 880 dp and font size 150 %, using made-up data.
+Run `:app:testDebugUnitTest`, `:app:testDemoUnitTest`, `:app:lintRelease` and `:app:assembleRelease`. `NativeScreensTest` and `EdgeCaseScreensTest` draw the screens with Robolectric native graphics at 395 × 880 dp and font size 150 %, using made-up data.
 
 The APK includes the signed machine package beta-0.3.0 and its installer for **Set up your Meraki**. The machine package signing key is not in this repository.
+
+## Build 155 validation
+
+Debug: 125 passed, 0 failed, 2 skipped. Demo: 146 passed, 0 failed, 2 skipped. Release lint: 0 errors, 132 warnings. Four skipped cases are opt-in MQTT tests.
 
 ## Earlier notes
 
@@ -31,3 +35,7 @@ The APK includes the signed machine package beta-0.3.0 and its installer for **S
 - Care logs are phone-only; Companion does not operate valves, start cleaning programs, or change the machine. Gear → Help & updates → Send to support includes a privacy-filtered copy of `maintenance-v1.json`.
 
 The existing Sage palette is retained: background `#F6F8F6`, white cards, dark green text, Sage accent, pale green highlights, and 2dp copper card borders.
+
+## Opt-in MQTT integration tests
+
+These remain skipped in the standard test run. To run them with a local test broker, provide `MQTT_TEST_USER` and `MQTT_TEST_PASSWORD` in the environment along with `MQTT_TEST_PORT` (plain MQTT), or `MQTT_TEST_TLS_PORT`, `MQTT_TEST_TRUSTSTORE` and `MQTT_TEST_TRUSTSTORE_PASSWORD` (TLS). Do not commit credentials or truststores. The TLS probe unit test generates a temporary, self-signed local fixture, and does not use the app signing key.

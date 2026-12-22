@@ -15,6 +15,8 @@ final class RecordDashboard {
   View cover(JSONObject recipe);
  }
  static final class Data {
+  String ghostLabel="",hint="",dialChange="";
+  boolean dialApply,dialUndo,dialHistorical;
   String mode="offline",connection="Connect",message="",lastHeat="",quickText="",warning="",bagAge="";
   boolean delayed,connected,connecting,locked,canAdjust,apply,quickEnabled,motion,paired,stream,steamReminder,settled;
   double weight=Double.NaN,time=Double.NaN,target=Double.NaN,flow=Double.NaN,water=Double.NaN,boiler=Double.NaN;
@@ -45,10 +47,15 @@ final class RecordDashboard {
   ApprovedGeometry.Item g=b.g(i);
   int ci=switch(b.scene){case 2->9;case 3->6;case 4->6;case 5->7;default->-1;};
   if(ci>=0){ApprovedGeometry.Item card=b.g(ci);
-   b.txt(caption,18,DesignBoard.TEXT,true,Gravity.CENTER_VERTICAL,card.x()+14,card.y()+4,legend.isEmpty()?card.w()-28:160,Math.max(23,g.y()-card.y()-5));
-   if(!legend.isEmpty())b.txt(legend,16,DesignBoard.MUTED,false,Gravity.RIGHT|Gravity.CENTER_VERTICAL,card.x()+175,card.y()+4,card.w()-189,Math.max(23,g.y()-card.y()-5));
+   b.txt(caption,18,DesignBoard.TEXT,true,Gravity.CENTER_VERTICAL,card.x()+14,card.y()+4,card.w()-28,Math.max(23,g.y()-card.y()-5));
   }
-  graph=new DialGraphView(a);if(b.scene==5)graph.compactSaved();b.ring(i,graph);
+  graph=new DialGraphView(a);if(b.scene==5)graph.compactSaved();
+  if(!legend.isEmpty()&&mode==DialGraphView.Mode.BREW){
+   LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
+   box.addView(graph,new LinearLayout.LayoutParams(-1,0,1));
+   box.addView(b.text(legend,GhostSettings.NO_GHOST.equals(legend)?12:15,DesignBoard.MUTED,false,Gravity.CENTER_VERTICAL),new LinearLayout.LayoutParams(-1,b.ui.dp(20)));
+   b.ring(i,box);
+  }else b.ring(i,graph);
  }
  private void tile(int i,String label,String value,int color){
   FrameLayout box=new FrameLayout(a);box.setBackground(b.ui.shape(DesignBoard.PALE,0,12));
@@ -84,7 +91,9 @@ final class RecordDashboard {
   ShotRingView before=ring;root.removeAllViews();ring=null;graph=null;number1=number2=caption1=caption2=heatMessage=null;values=new TextView[5];
   int scene=switch(d.mode){case "heat"->2;case "grind","held"->3;case "brew","tare","drips"->4;case "saved"->5;default->1;};
   b=new DesignBoard(a,scene,scene==3||scene==4?854:790);
-  root.addView(b,new LinearLayout.LayoutParams(-1,-1));
+  if(scene==5&&(!d.hint.isEmpty()||d.dialApply||d.dialUndo)){
+   ScrollView scroll=new ScrollView(a);scroll.setVerticalScrollBarEnabled(false);scroll.addView(b,new android.widget.FrameLayout.LayoutParams(-1,-2));root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
+  }else root.addView(b,new LinearLayout.LayoutParams(-1,-1));
   b.header(title(),0,1,scene==1||scene==2||scene==5?2:-1,
    d.connected?"●  Connected":d.connecting?"Cancel":"Connect",()->act(d.connected||d.connecting?"disconnect":"connect",0,null),()->act("settings",0,null));
   int hero=scene<=2||scene==5?3:2,ri=scene<=2||scene==5?4:3;b.card(hero);
@@ -112,15 +121,19 @@ final class RecordDashboard {
    else recipe();
   }else if(scene==3||scene==4){
    number(4,true,"","",CompanionPalette.WARNING);number(5,false,"","",CompanionPalette.ACCENT);
-   b.card(6);graph(7,scene==3?DialGraphView.Mode.GRIND:DialGraphView.Mode.BREW,scene==3?"Dose, grams":"Cup weight, g",scene==3?"Dashed: target":d.reference==null?"":"Dashed: favourite");
+   b.card(6);graph(7,scene==3?DialGraphView.Mode.GRIND:DialGraphView.Mode.BREW,scene==3?"Dose, grams":"Cup weight, g",scene==3?"Dashed: target":d.ghostLabel);
    if(scene==4)for(int i=0;i<3;i++)tile(8+i,new String[]{"Cup flow","Water in","Boiler"}[i],"—",0);
   }else{
    number(5,true,"","",CompanionPalette.WARNING);number(6,false,"","",CompanionPalette.ACCENT);
    ShotDial.Verdict v=ShotDial.assess(d.saved,d.reference);
-   b.place(b.shape(v.positive?DesignBoard.GREEN:0xfff6e5d8,0,16),14,385,367,65);
-   b.txt((v.positive?"✓  ":"")+v.title,20,v.positive?Color.WHITE:CompanionPalette.WARNING,true,Gravity.CENTER_VERTICAL,28,389,339,28);
-   b.txt(v.hint.replace(" Saved to your shots.",""),16,v.positive?Color.WHITE:DesignBoard.MUTED,false,Gravity.CENTER_VERTICAL,28,417,339,25);
-   b.card(7);graph(8,DialGraphView.Mode.BREW,"Your shot",d.reference==null?"":"Dashed: favourite");
+   if(!d.hint.isEmpty()||d.dialApply||d.dialUndo){
+    b.flowSection(new DialHintCard(a,d.hint.isEmpty()?v.title:d.dialHistorical?"Dial-in history":"Dial-in hint",d.hint,d.dialChange,
+      d.dialApply?()->act("dial-apply",0,d.saved):null,d.dialUndo?()->act("dial-undo",0,d.saved):null,v.positive),14,385,367,65);
+   }else{
+    b.place(b.shape(v.positive?DesignBoard.GREEN:0xfff6e5d8,0,16),14,385,367,65);
+    b.txt((v.positive?"✓  ":"")+v.title,20,v.positive?Color.WHITE:CompanionPalette.WARNING,true,Gravity.CENTER_VERTICAL,28,389,339,28);
+   }
+   b.card(7);graph(8,DialGraphView.Mode.BREW,"Your shot",d.ghostLabel);
    if(v.taste){
     b.label(9,"How did it taste?",18,DesignBoard.TEXT,true,Gravity.CENTER_VERTICAL);
     for(int i=0;i<3;i++){String taste=new String[]{"Sour","Balanced","Bitter"}[i];b.button(10+i,taste,true,()->{JSONObject s=withTaste(d.saved,taste);act("taste",0,s);});}
@@ -142,7 +155,7 @@ final class RecordDashboard {
  }
  private JSONObject withTaste(JSONObject s,String taste){try{return new JSONObject(s.toString()).put("new_taste",taste);}catch(Exception e){return s;}}
  void render(Data data){
-  d=data;String k=d.mode+"|"+d.connected+"|"+d.connecting+"|"+d.paired+"|"+d.delayed+"|"+d.connection+"|"+d.message+"|"+d.apply+"|"+d.warning+"|"+d.quickEnabled+"|"+d.quickText+"|"+(d.recipe==null?"":d.recipe.optString("id"))+"|"+Arrays.toString(d.quickValues)+"|"+(d.saved==null?"":d.saved.optString("start_utc")+d.saved.optString("taste")+d.saved.optBoolean("favourite"));
+  d=data;String k=d.ghostLabel+"|"+d.hint+"|"+d.dialChange+"|"+d.dialHistorical+"|"+d.dialApply+"|"+d.dialUndo+"|"+d.mode+"|"+d.connected+"|"+d.connecting+"|"+d.paired+"|"+d.delayed+"|"+d.connection+"|"+d.message+"|"+d.apply+"|"+d.warning+"|"+d.quickEnabled+"|"+d.quickText+"|"+(d.recipe==null?"":d.recipe.optString("id"))+"|"+Arrays.toString(d.quickValues)+"|"+(d.saved==null?"":d.saved.optString("start_utc")+d.saved.optString("taste")+d.saved.optBoolean("favourite"));
   if(!key.equals(k)){key=k;rebuild();}
   if(ring==null)return;
   boolean grind=d.mode.equals("grind")||d.mode.equals("held"),heat=d.mode.equals("heat"),brew=Set.of("brew","drips","tare","saved").contains(d.mode);

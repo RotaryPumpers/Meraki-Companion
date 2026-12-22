@@ -13,6 +13,8 @@ import org.json.JSONObject;
 
 /** Recorded scale samples aligned to estimated brew start. Each path breaks at gaps. */
 final class RecentShotChart extends View {
+ private final Path drawPath=new Path();
+
     private static final int[] COLORS = {
         0xff2e7a52, 0xff61977a, 0xff9bb8a2, 0xff1f5a3b, 0xff8aa28f,
         0xff4e8061, 0xffa3b7a7, 0xff407a59, 0xff6e8b78, 0xff728177
@@ -100,7 +102,7 @@ final class RecentShotChart extends View {
         paint.setStyle(Paint.Style.STROKE);
         for (int i = 0; i < traces.size(); i++) {
             if (selected >= 0 && i != selected) continue;
-            Path path = new Path();
+            Path path=drawPath;path.rewind();
             for (double[] point : traces.get(i)) {
                 float x = left + (float)(point[0] / timeMax) * (right - left);
                 float y = bottom - (float)((point[1] - weightMin) / (weightMax - weightMin)) * (bottom - top);

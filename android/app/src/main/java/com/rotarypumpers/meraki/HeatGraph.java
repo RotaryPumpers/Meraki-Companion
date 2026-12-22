@@ -6,6 +6,8 @@ import android.util.TypedValue;
 import android.view.View;
 
 final class HeatGraph extends View {
+ private final Path drawPath=new Path();
+
     private static final int MIN_C=20, MAX_C=130;
     private static final int[] TICKS={20,40,60,80,100,120,130};
     HeatTrace trace;
@@ -63,7 +65,7 @@ final class HeatGraph extends View {
         }
         c.save();c.clipRect(left,top,right+dp(2),bottom+dp(1));
         for(int n=0;n<3;n++){
-            Path path=new Path();boolean start=true;stroke(n);
+            Path path=drawPath;path.rewind();boolean start=true;stroke(n);
             for(double[] p:trace.points){
                 float x=left+(float)(p[0]/end)*(right-left);
                 float at=temperatureY(p[n+1],top,bottom);

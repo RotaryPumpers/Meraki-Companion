@@ -50,6 +50,8 @@ final class ApprovedPages {
   JournalRows list=new JournalRows(visible,limit,ApprovedGeometry.SCREENS[6][dialing?8:6].y());
   DesignBoard b=new DesignBoard(a,6,Math.max(790,list.end+8));header(b,"Your shots",0,2);icon(b,1,R.drawable.search_icon,"Search, sort and share shots","shot-search");
   for(int i=0;i<3;i++){final int f=i;View button=b.button(3+i,new String[]{"All shots","Favourites","Complete"}[i],i!=filter,()->act("filter-"+f,null));if(i==filter)button.setBackground(b.ui.shape(DesignBoard.GREEN,0,24));if(button instanceof TextView&&i==filter)((TextView)button).setTextColor(Color.WHITE);}
+  TextView add=b.text("Add shot",18,DesignBoard.GREEN,true,Gravity.CENTER);add.setBackground(b.ui.shape(DesignBoard.PALE,0,24));click(add,"add-shot",null);add.setMinHeight(b.ui.dp(48));
+  b.flowSection(add,14,145,367,0);
   if(dialing){
    b.card(6);
    b.txt("Dialing in",18,DesignBoard.TEXT,true,Gravity.CENTER_VERTICAL,28,150,150,31);
@@ -66,10 +68,10 @@ final class ApprovedPages {
    }
    View bg=b.shape(DesignBoard.CARD,CompanionPalette.CARD_BORDER,20);bg.setContentDescription("Open shot: "+JournalBrowse.name(s));click(bg,"details",s);
    if(j<cardTags.length)b.itemAt(cardTags[j],bg,14,y,367,JournalRows.CARD);else b.place(bg,14,y,367,JournalRows.CARD);
-   b.place(new ShotSparkline(a,s),24,y+16,44,JournalRows.CARD-32);
+   if(!ShotDose.manual(s))b.place(new ShotSparkline(a,s),24,y+16,44,JournalRows.CARD-32);
    b.place(b.text(JournalBrowse.name(s),19,DesignBoard.TEXT,true,Gravity.CENTER_VERTICAL).name(.7f,s.optBoolean("favourite")?"  ★":""),69,y+5,205,26);
-   String result=verdict(s,RecordPresentation.reference(s.optJSONObject("recipe"),null,shots));
-   String prefix=time(s)+" · ";TextView subtitle=b.text(prefix+result,16,DesignBoard.MUTED,false,Gravity.CENTER_VERTICAL);
+   String result=ShotDose.manual(s)?"Entered by hand":verdict(s,RecordPresentation.reference(s.optJSONObject("recipe"),null,shots));
+   String prefix=ShotDose.manual(s)?"":time(s)+" · ";if(ShotDose.manual(s))result="Entered by hand · "+time(s);TextView subtitle=b.text(prefix+result,16,DesignBoard.MUTED,false,Gravity.CENTER_VERTICAL);
    android.text.SpannableString styled=new android.text.SpannableString(prefix+result);
    styled.setSpan(new android.text.style.ForegroundColorSpan(result.equals("On target")?DesignBoard.GREEN:CompanionPalette.WARNING),prefix.length(),styled.length(),0);
    subtitle.setText(styled);b.place(subtitle,69,y+31,213,24);
@@ -85,8 +87,11 @@ final class ApprovedPages {
   span.setSpan(new android.text.style.RelativeSizeSpan(.45f),v.length(),span.length(),0);
   span.setSpan(new android.text.style.ForegroundColorSpan(DesignBoard.MUTED),v.length(),span.length(),0);t.setText(span);return t;
  }
- DesignBoard details(JSONObject s,JSONObject ref){
-  DesignBoard b=new DesignBoard(a,7,800);
+ DesignBoard details(JSONObject s,JSONObject ref){return details(s,ref,ref==null?"":new GhostShot.Reference(ref,ref.optBoolean("favourite")).label,new JSONArray());}
+ DesignBoard details(JSONObject s,JSONObject ref,String ghostLabel,JSONArray all){return details(s,ref,ghostLabel,all,DialIn.assess(s,all));}
+ DesignBoard details(JSONObject s,JSONObject ref,String ghostLabel,JSONArray all,DialIn.Advice advice){return details(s,ref,ghostLabel,all,advice,false);}
+ DesignBoard details(JSONObject s,JSONObject ref,String ghostLabel,JSONArray all,DialIn.Advice advice,boolean offerApply){
+  DesignBoard b=new DesignBoard(a,7,840);
   b.item(0,b.text(JournalBrowse.name(s),23,DesignBoard.TEXT,true,Gravity.CENTER_VERTICAL).name(.7f,""));b.gear(1,()->act("settings",null));
   ImageButton back=new ImageButton(a);back.setImageResource(R.drawable.chevron_back);back.setColorFilter(DesignBoard.GREEN);back.setBackgroundColor(Color.TRANSPARENT);back.setPadding(b.ui.dp(5),b.ui.dp(5),b.ui.dp(5),b.ui.dp(5));back.setContentDescription("Back to shots");click(back,"shots",null);b.place(back,14,43,30,40);
   b.card(2);b.txt(detailTime(s),17,DesignBoard.MUTED,false,Gravity.CENTER_VERTICAL,154,106,204,25);
@@ -98,21 +103,35 @@ final class ApprovedPages {
   b.item(5,metric(b,s.optDouble("duration_estimate_s",Double.NaN)," s"));
   b.button(6,s.optBoolean("favourite")?"★":"☆",false,()->act("favourite",s));
   ShotDial.Verdict v=ShotDial.assess(s,ref);
-  b.place(b.shape(v.positive?0xffe1eee6:0xfff6e5d8,0,16),14,232,367,62);
-  b.txt(v.title,20,v.positive?DesignBoard.GREEN:CompanionPalette.WARNING,true,Gravity.CENTER_VERTICAL,28,237,339,28);
-  b.txt((v.favourite.isEmpty()?v.hint:v.favourite).replace(" at this dose",""),16,DesignBoard.MUTED,false,Gravity.CENTER_VERTICAL,28,265,339,23);
+  if(!advice.text.isEmpty()){
+   b.flowSection(new DialHintCard(a,offerApply?"Dial-in hint":"Dial-in history",advice.text,advice.applyLabel(),offerApply&&advice.actionable()?()->act("dial-apply",s):null,null,v.positive),14,232,367,62);
+  }else{
+   b.place(b.shape(v.positive?0xffe1eee6:0xfff6e5d8,0,16),14,232,367,62);
+   b.txt(v.title,20,v.positive?DesignBoard.GREEN:CompanionPalette.WARNING,true,Gravity.CENTER_VERTICAL,28,237,339,26);
+  }
   b.card(7);b.txt("Cup weight, g",18,DesignBoard.TEXT,true,Gravity.CENTER_VERTICAL,28,307,160,30);
-  if(ref!=null)b.txt("Dashed: favourite",16,DesignBoard.MUTED,false,Gravity.RIGHT|Gravity.CENTER_VERTICAL,219,307,148,30);
-  DialGraphView graph=new DialGraphView(a);graph.saved(s,ref);graph.detail();b.ring(8,graph);
-  JSONObject gr=s.optJSONObject("grind_workflow");double dose=gr==null?Double.NaN:gr.optDouble("settled_dose_g",Double.NaN);if(!Double.isFinite(dose))dose=s.optDouble("dose_target_g",Double.NaN);
+  
+  DialGraphView graph=new DialGraphView(a);graph.saved(s,ref);graph.detail();
+  if(ref!=null||GhostSettings.NO_GHOST.equals(ghostLabel)){
+   LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
+   box.addView(graph,new LinearLayout.LayoutParams(-1,0,1));
+   box.addView(b.text(ghostLabel,GhostSettings.NO_GHOST.equals(ghostLabel)?12:15,DesignBoard.MUTED,false,Gravity.CENTER_VERTICAL),new LinearLayout.LayoutParams(-1,b.ui.dp(22)));
+   b.ring(8,box);
+  }else b.ring(8,graph);
+  double dose=ShotDose.forRatio(s);
   JSONObject inlet=new JSONObject();try{InletFlow.describe(s,inlet);}catch(Exception ignored){}
   double yield=s.optDouble("settled_yield_g",Double.NaN);String water=inlet.optString("waterIn","");
   if(water.startsWith("partial"))water="Partial";else if(water.isEmpty()||water.equalsIgnoreCase("unavailable"))water="—";
   String[] names={"Dose","Ratio","Grind","First drip","Boiler","Water in"};
-  String[] vals={value(dose,1," g"),dose>0&&Double.isFinite(yield)?String.format(Locale.US,"1:%.2f",yield/dose):"—",s.optString("grind_setting","—"),value(CupFlow.firstDetectedDrip(s),1," s"),value(s.optDouble("boiler_start_c",Double.NaN),1,"°"),water};
+  String[] vals={ShotDose.label(s),dose>0&&Double.isFinite(yield)?String.format(Locale.US,"1:%.2f",yield/dose):"—",s.optString("grind_setting","—"),value(CupFlow.firstDetectedDrip(s),1," s"),value(s.optDouble("boiler_start_c",Double.NaN),1,"°"),water};
   for(int i=0;i<6;i++)tile(b,9+i,names[i],vals[i]);
   for(int i=0;i<3;i++){String n=new String[]{"Compare","Share","More"}[i];b.button(15+i,n,false,()->act(n.toLowerCase(Locale.ROOT),s));}
-  b.card(18);b.txt("Taste and notes",18,DesignBoard.TEXT,true,Gravity.CENTER_VERTICAL,28,740,339,27);
+  JSONObject temps=null;try{temps=ShotTemperatures.calculate(s);}catch(Exception ignored){}
+  b.place(b.shape(DesignBoard.CARD,CompanionPalette.CARD_BORDER,20),14,735,367,105);
+  b.txt("Shot temperatures",18,DesignBoard.TEXT,true,Gravity.CENTER_VERTICAL,28,739,339,25);
+  String boiler=ShotTemperatures.describe(temps,"brew_boiler"),group=ShotTemperatures.describe(temps,"group");
+  b.txt("Brew boiler  "+(boiler.isEmpty()?"—":boiler),16,DesignBoard.MUTED,false,Gravity.CENTER_VERTICAL,28,767,339,29);
+  b.txt("Group head  "+(group.isEmpty()?"—":group),16,DesignBoard.MUTED,false,Gravity.CENTER_VERTICAL,28,797,339,29);
   return b;
  }
  private int swatch(JSONObject r){
@@ -121,7 +140,8 @@ final class ApprovedPages {
    case "standard" -> 0xff79391e;default -> RecipeBackground.homeColor(r);
   };
  }
- DesignBoard recipes(List<JSONObject> list,JSONObject featured,JSONObject selected){
+ DesignBoard recipes(List<JSONObject> list,JSONObject featured,JSONObject selected){return recipes(list,featured,selected,null,null,false);}
+ DesignBoard recipes(List<JSONObject> list,JSONObject featured,JSONObject selected,JSONObject shot,DialIn.Advice advice,boolean offerApply){
   List<JSONObject> others=new ArrayList<>();for(JSONObject r:list)if(featured==null||!featured.optString("id").equals(r.optString("id")))others.add(r);
   // The first three rows use the approved positions. Further rows continue at the same distance.
   ApprovedGeometry.Item last=ApprovedGeometry.SCREENS[8][17];int pitch=last.h()+8;
@@ -141,6 +161,9 @@ final class ApprovedPages {
    b.button(12,next?"Apply to machine":"Use recipe",false,()->act("apply",featured));b.button(13,"Edit",false,()->act("edit",featured));
    View apply=b.findViewWithTag("approved:8:12");apply.setBackground(b.ui.shape(DesignBoard.GREEN,0,24));((TextView)apply).setTextColor(Color.WHITE);
   }else b.txt("No recipes to show. Tap + New to add one.",18,DesignBoard.MUTED,false,Gravity.CENTER,14,230,367,48);
+  if(shot!=null&&advice!=null&&!advice.text.isEmpty()){
+   b.flowSection(new DialHintCard(a,offerApply?"Dial-in hint":"Dial-in history",advice.text,advice.applyLabel(),offerApply&&advice.actionable()?()->act("dial-apply",shot):null,null,false),14,427,367,0);
+  }
   if(!others.isEmpty())b.label(14,"Other recipes",18,DesignBoard.TEXT,true,Gravity.CENTER_VERTICAL);
   for(int n=0;n<others.size();n++){
    JSONObject r=others.get(n);int y=n<3?b.g(15+n).y():last.y()+pitch*(n-2);

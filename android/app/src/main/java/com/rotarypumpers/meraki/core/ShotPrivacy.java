@@ -14,6 +14,7 @@ public final class ShotPrivacy {
  private static void redact(Object value)throws JSONException{
   if(value instanceof JSONObject){
    JSONObject obj=(JSONObject)value;
+   if(obj.has("samples")&&obj.has("start_bounds"))ShotTemperatures.attach(obj);
    JSONArray registers=obj.optJSONArray("registers");
    if(registers!=null)for(int i=80;i<=111&&i<registers.length();i++)registers.put(i,0);
    java.util.Iterator<String> keys=obj.keys();

@@ -51,6 +51,7 @@ public class EdgeCaseScreensTest {
   Assert.assertEquals(1,count(root,"Today"));Assert.assertEquals(1,count(root,"Yesterday"));
   Assert.assertEquals("full names",12,count(root,EdgeCases.NAME)+count(root,EdgeCases.NAME+"  ★"));
   Assert.assertEquals(1,all(root,DialingInView.class).size());
+  save(draw(root,814),"09-dialing-in");
   List<ShotSparkline> rows=all(root,ShotSparkline.class);
   for(int i=1;i<rows.size();i++){float gap=(rows.get(i).getTop()-rows.get(i-1).getTop())/d;Assert.assertTrue("row "+i+" gap "+gap,Math.abs(gap-(i==1||i==5||i==8?99:69))<=2);}
   ScrollView scroll=all(root,ScrollView.class).get(0);scroll.scrollTo(0,Math.round(420*d));Assert.assertTrue(scroll.getScrollY()>0);
@@ -59,7 +60,7 @@ public class EdgeCaseScreensTest {
  @Test public void noDialingInCardLeavesNoGap()throws Exception{
   JSONObject r=EdgeCases.recipe(0,EdgeCases.NAME).put("shot_time_window",false);View root=page(EdgeCases.twelveShots(r),library(r),r,"",1);
   Assert.assertEquals(0,all(root,DialingInView.class).size());
-  View first=root.findViewWithTag("approved:6:8");Assert.assertTrue("heading at "+first.getTop()/d,Math.abs(first.getTop()/d+40-146)<=2);
+  View first=root.findViewWithTag("approved:6:8");DesignBoard b=(DesignBoard)first.getParent();Assert.assertTrue("heading follows Add shot without another gap",Math.abs(first.getTop()/d+40-146-b.flowExtra()/d)<=2);
  }
  @Test public void emptyJournalAndEmptyRecipes()throws Exception{
   View root=page(new JSONArray(),new JSONArray(),null,"",1);Assert.assertEquals(0,all(root,ShotSparkline.class).size());Assert.assertEquals(1,count(root,"Your saved shots will appear here."));

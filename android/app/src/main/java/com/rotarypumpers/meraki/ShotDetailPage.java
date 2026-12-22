@@ -8,10 +8,17 @@ final class ShotDetailPage {
   double w=ShotInsights.weightAt(s,stop);if(Double.isFinite(w))out.put(new JSONArray().put(stop-start).put(w));return out;
  }
  static JSONArray flows(JSONObject s)throws Exception{JSONArray out=new JSONArray();for(double[] p:ShotInsights.curve(s))out.put(new JSONArray().put(p[0]).put(Double.isFinite(p[1])?p[1]:JSONObject.NULL));return out;}
- static JSONObject data(JSONObject s,JSONArray all)throws Exception{
+ static JSONObject data(JSONObject s,JSONArray all)throws Exception{return data(s,all,true);}
+ static JSONObject data(JSONObject s,JSONArray all,boolean ghostEnabled)throws Exception{return data(s,all,ghostEnabled,null);}
+ static JSONObject data(JSONObject s,JSONArray all,boolean ghostEnabled,JSONObject referenceRecipe)throws Exception{
   JSONObject data=new JSONObject();InletFlow.describe(s,data);String date;try{date=Instant.parse(s.optString("start_utc")).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("MMM d · h:mm a",Locale.getDefault()));}catch(Exception e){date="Date unavailable";}
-  JSONObject grind=s.optJSONObject("grind_workflow");double dose=grind==null?Double.NaN:grind.optDouble("settled_dose_g");boolean measured=Double.isFinite(dose)&&dose>0;if(!measured)dose=s.optDouble("dose_target_g");double yield=s.optDouble("settled_yield_g"),duration=s.optDouble("duration_estimate_s"),stopWeight=ShotInsights.weightAt(s,ShotInsights.bound(s,"stop_bounds"));
-  data.put("name",JournalBrowse.name(s)).put("date",date).put("favourite",s.optBoolean("favourite")).put("yield",number(yield,1," g")).put("duration",number(duration,1," s")).put("dose",number(dose,1," g")).put("doseLabel",measured?"Actual dose":"Target dose").put("ratio",dose>0&&Double.isFinite(yield)?String.format(Locale.US,"1:%.2f",yield/dose):"—").put("stopWeight",number(stopWeight,1," g")).put("average",number(ShotInsights.average(s),2," g/s")).put("rating",s.optInt("rating")).put("notes",s.optString("notes")).put("taste",taste(s.optString("taste"))).put("review",JournalBrowse.review(s)).put("weights",weights(s)).put("flows",flows(s)).put("durationSeconds",Double.isFinite(duration)&&duration>0?duration:1);
+  JSONObject grind=s.optJSONObject("grind_workflow");double dose=ShotDose.forRatio(s);boolean measured=Double.isFinite(ShotDose.measured(s));double yield=s.optDouble("settled_yield_g"),duration=s.optDouble("duration_estimate_s"),stopWeight=ShotInsights.weightAt(s,ShotInsights.bound(s,"stop_bounds"));
+  data.put("name",JournalBrowse.name(s)).put("date",date).put("favourite",s.optBoolean("favourite")).put("yield",number(yield,1," g")).put("duration",number(duration,1," s")).put("dose",ShotDose.label(s)).put("doseLabel",ShotDose.isEntered(s)?"Entered dose":measured?"Actual dose":"Target dose").put("ratio",dose>0&&Double.isFinite(yield)?String.format(Locale.US,"1:%.2f",yield/dose):"—").put("stopWeight",number(stopWeight,1," g")).put("average",number(ShotInsights.average(s),2," g/s")).put("rating",s.optInt("rating")).put("notes",s.optString("notes")).put("taste",taste(s.optString("taste"))).put("review",JournalBrowse.review(s)).put("weights",weights(s)).put("flows",flows(s)).put("durationSeconds",Double.isFinite(duration)&&duration>0?duration:1);
+  GhostShot.Reference ghost=GhostShot.forShot(s,all,ghostEnabled,referenceRecipe);
+  data.put("ghostLabel",ghost==null?(ghostEnabled?GhostSettings.NO_GHOST:""):ghost.label).put("ghostWeights",ghost==null?new JSONArray():weights(ghost.shot))
+   .put("ghostFlows",ghost==null?new JSONArray():flows(ghost.shot)).put("dialHint",DialIn.assess(s,all).text);
+  JSONObject temps=ShotTemperatures.calculate(s);
+  data.put("boilerSummary",ShotTemperatures.describe(temps,"brew_boiler")).put("groupSummary",ShotTemperatures.describe(temps,"group"));
   JSONObject recipe=s.optJSONObject("recipe");if(recipe!=null){for(String key:new String[]{"time_s","time_max_s","yield_g","yield_max_g"}){double value=recipe.optDouble(key);if(Double.isFinite(value)&&value>0)data.put(key,value);}}
   JSONObject bag=s.optJSONObject("bag");
   String roastAge="Unknown";
@@ -21,12 +28,13 @@ final class ShotDetailPage {
   }
   data.put("brand",s.optJSONObject("brand_assignment")!=null?s.getJSONObject("brand_assignment").optString("brand"):s.optJSONObject("bag")!=null?s.getJSONObject("bag").optString("brand"):"").put("roastAge",roastAge).put("timeWindow",ShotTimeWindow.result(s));
   double grindSeconds=grind==null?Double.NaN:grind.optDouble("duration_estimate_s");data.put("grindTime",Double.isFinite(grindSeconds)&&grindSeconds>0?"~"+number(grindSeconds,1," s"):"Not recorded");
-  data.put("doseContext",measured?"Measured by the grinder just before this shot":"Recipe target; grind not recorded");
+  data.put("doseContext",ShotDose.isEntered(s)?"Entered by hand; grind not recorded":measured?"Measured by the grinder just before this shot":"Recipe target; grind not recorded");
   List<JSONObject> refs=ShotInsights.references(s,all);refs.sort(Comparator.comparing(x->x.optString("start_utc")));data.put("referenceCount",refs.size());JSONArray other=new JSONArray();double graphDuration=Double.isFinite(duration)&&duration>0?duration:1;
   String status="Favourite a shot to build your reference",range="More favourites needed",mean="—";boolean within=false;double average=ShotInsights.average(s);
   if(!refs.isEmpty()){JSONObject latest=refs.get(refs.size()-1);other=flows(latest);graphDuration=Math.max(graphDuration,latest.optDouble("duration_estimate_s",1));List<Double> values=new ArrayList<>();double sum=0;for(JSONObject ref:refs){double v=ShotInsights.average(ref);values.add(v);sum+=v;}Collections.sort(values);mean=number(sum/values.size(),2," g/s");status="Four favourites establish your usual range";
    if(values.size()>=4){double lo=ShotInsights.percentile(values,.25),hi=ShotInsights.percentile(values,.75);range=String.format(Locale.US,"%.2f–%.2f g/s",lo,hi);if(Double.isFinite(average)){within=average>=lo&&average<=hi;status=within?"Within your usual range":average<lo?"Slower than your usual range":"Faster than your usual range";}else status="Complete data needed for comparison";}
   }
+  if(ghost!=null)graphDuration=Math.max(graphDuration,ghost.shot.optDouble("duration_estimate_s",1));
   data.put("referenceFlows",other).put("flowDuration",graphDuration).put("referenceMean",mean).put("referenceRange",range).put("status",status).put("within",within);
   JSONObject recordedPi=s.optJSONObject("pre_infusion");data.put("preInfusionLabel",PreInfusionDisplay.summary(recordedPi)).put("preInfusionSeconds",PreInfusionDisplay.seconds(recordedPi));
   double drip=CupFlow.firstDetectedDrip(s);data.put("firstDrip",Double.isFinite(drip)?"~"+number(drip,1," s"):"Not available");
