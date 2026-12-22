@@ -10,6 +10,8 @@ import android.view.View;
 
 /** Small decorative cup with gently rising steam. */
 final class SetupCupView extends View {
+ private final RectF handleBounds=new RectF(30,24,42,33);
+
  private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
  private final Path path=new Path();
  private ValueAnimator animator;
@@ -35,7 +37,7 @@ final class SetupCupView extends View {
   paint.setColor(CompanionPalette.ACCENT);
   path.reset();path.moveTo(8,23);path.lineTo(10,32);path.quadTo(12,38,21,38);
   path.quadTo(30,38,32,32);path.lineTo(34,23);path.close();c.drawPath(path,paint);
-  c.drawArc(new RectF(30,24,42,33),-90,180,false,paint);
+  c.drawArc(handleBounds,-90,180,false,paint);
   c.drawLine(7,42,37,42,paint);
   paint.setColor(CompanionPalette.CARD_BORDER);
   for(int i=0;i<3;i++){

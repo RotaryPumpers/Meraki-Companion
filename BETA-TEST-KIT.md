@@ -1,6 +1,6 @@
 # Meraki Companion Beta Test Kit
 
-**Beta 6.1, build 146** for Meraki display 1.1.1-70. [Download build 146](https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.72-beta.6.1).
+**Beta 6.2, build 155** for Meraki display 1.1.1-70. [Download build 155](https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.72-beta.6.2).
 
 > [!CAUTION]
 > Installing Companion on your machine is at your own risk. It can leave the machine unusable until it is repaired. Read [Before you install](README.md#before-you-install).
@@ -17,6 +17,9 @@ Everything is in **gear › Machine connection** in the app.
 1. **Set up your Meraki.** Finds the machine and checks it (nothing changes). Shows the risks and waits for you to accept them. Saves a backup of the original startup on the phone, installs Companion's service (beta-0.3.0) on the machine, and pairs the phone.
 2. **Record.** Connects and shows live readings.
 3. **Remove Companion from the machine,** at any time. Restores the original startup. Choose **Keep recovery** or **Remove everything (clean)**.
+
+## Updating from Beta 6.1
+Install the new APK over Beta 6.1 after making a full backup. No machine-side update is needed.
 
 ## Updating from Beta 5.x
 Open the new APK on your phone and choose **Update**. Make a full backup first. Your journal, recipes and pairing are kept, and recording keeps working with the Companion service already on your machine (beta-0.2.5).

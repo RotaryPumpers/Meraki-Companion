@@ -15,6 +15,7 @@ body:
     attributes:
       label: "Companion version (gear › Help & updates)"
       options:
+        - Beta 6.2 (build 155)
         - Beta 6.1 (build 146)
         - Beta 6.0 (build 145)
         - Beta 5.5 or earlier

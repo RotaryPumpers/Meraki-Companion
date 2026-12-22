@@ -31,16 +31,23 @@ final class AppNotes {
         + "• Usage totals count what Companion has seen, not the machine's lifetime."
         + "<br><br><b>Security</b><br>"
         + "Your phone and machine connect over an encrypted, paired link. Pairing keys are protected on this phone and "
-        + "never exported.";
+        + "never exported."
+        + "<br><br><b>Notices</b><br>"
+        + "Eclipse Paho Java MQTT v3 client 1.2.5 — Copyright Eclipse contributors. "
+        + "Dual licensed under Eclipse Public License 2.0 (EPL-2.0) and Eclipse Distribution License 1.0 (EDL-1.0).<br>"
+        + "EPL: https://www.eclipse.org/legal/epl-2.0/<br>"
+        + "EDL: https://www.eclipse.org/org/documents/edl-v10.php";
 
     static void show(Activity a, String version) {
-        LightDialogs.builder(a).setTitle("About Companion · " + version)
+        LightDialogs.builder(a).setTitle(title(version,BuildConfig.VERSION_CODE))
             .setMessage(Html.fromHtml(NOTES, Html.FROM_HTML_MODE_LEGACY))
             .setNeutralButton("More details", (d, w) -> {
                 try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(MORE_URL))); } catch (Exception ignored) { }
             })
             .setPositiveButton("Close", null).show();
     }
+
+    static String title(String version,int build){return "About Companion · "+version.replace("-cleanup-lab","")+" · Build "+build;}
 
     private AppNotes() { }
 }

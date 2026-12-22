@@ -3,8 +3,8 @@ import org.json.*;
 import java.util.*;
 /** Derived cup output, never pump flow or a pressure measurement. */
 public final class ShotInsights {
- public static boolean shortEvent(JSONObject s){double t=s.optDouble("duration_estimate_s",Double.NaN);return Double.isFinite(t)&&t>=0&&t<15;}
- public static boolean countedBrew(JSONObject s){double t=s.optDouble("duration_estimate_s",Double.NaN);String kind=s.optString("event_type","brew");return !s.optBoolean("demo")&&kind.equals("brew")&&Double.isFinite(t)&&t>=15&&s.optJSONArray("stop_bounds")!=null;}
+ public static boolean shortEvent(JSONObject s){double t=s.optDouble("duration_estimate_s",Double.NaN);return !ShotDose.manual(s)&&Double.isFinite(t)&&t>=0&&t<15;}
+ public static boolean countedBrew(JSONObject s){double t=s.optDouble("duration_estimate_s",Double.NaN);String kind=s.optString("event_type","brew");return !s.optBoolean("demo")&&kind.equals("brew")&&Double.isFinite(t)&&(ShotDose.manual(s)?s.optBoolean("complete")&&t>0:t>=15&&s.optJSONArray("stop_bounds")!=null);}
  public static double bound(JSONObject s,String key){JSONArray b=s.optJSONArray(key);return b!=null&&b.length()==2?(b.optDouble(0)+b.optDouble(1))/2:Double.NaN;}
  public static double gapLimit(JSONObject s){return s.optDouble("sampling_gap_limit_s",.75);}
  public static double weightAt(JSONObject s,double t){JSONArray a=s.optJSONArray("samples");if(a==null||!Double.isFinite(t))return Double.NaN;

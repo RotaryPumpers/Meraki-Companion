@@ -32,6 +32,11 @@ public final class LogArchive {
 
     public static void writeSupport(File directory,OutputStream output,JSONArray newest,JSONArray care,
                                     String appVersion,String displayVersion)throws IOException,JSONException {
+        writeSupport(directory,output,newest,care,appVersion,0,displayVersion);
+    }
+
+    public static void writeSupport(File directory,OutputStream output,JSONArray newest,JSONArray care,
+                                    String appVersion,int versionCode,String displayVersion)throws IOException,JSONException {
         try(ZipOutputStream zip=new ZipOutputStream(output)){
             writeLogs(select(directory),zip);
             JSONArray recent=new JSONArray();
@@ -40,7 +45,8 @@ public final class LogArchive {
             JSONArray events=new JSONArray();
             for(int i=0;i<care.length();i++)events.put(project(care.getJSONObject(i)));
             entry(zip,"care-events.json",events.toString());
-            JSONObject versions=new JSONObject().put("companion",appVersion.matches("[0-9]+[.][0-9]+[.][0-9]+-beta[.][0-9]+[.][0-9]+")?appVersion:"unknown")
+            JSONObject versions=new JSONObject().put("companion",appVersion.matches("[0-9]+[.][0-9]+[.][0-9]+-beta[.][0-9]+[.][0-9]+(?:-cleanup-lab)?")?appVersion:"unknown")
+                .put("companion_build",versionCode>0?versionCode:JSONObject.NULL)
                 .put("display",SecureArmStream.recognizesBuild(displayVersion)?displayVersion:"unknown")
                 .put("compatible_machine_payload","beta-0.2.5").put("installed_machine_payload","unknown").put("controller","unknown");
             entry(zip,"versions.json",versions.toString());
@@ -84,7 +90,7 @@ public final class LogArchive {
         "phone_interarrival_ns previous_ack_wait_ns before_uptime after_uptime duration_s " +
         "native_read_duration_ms duration_estimate_s dose_setting_g cup_movement_detected settled_dose_g " +
         "settled_yield_g boiler_start_c complete finished enabled pressure_choice duration_setting_s cycles ml amount_g amount_l interrupted " +
-        "hardness_dh hardness_ppm days shots flow_fault_active");
+        "hardness_dh hardness_ppm days shots flow_fault_active companion_build");
     private static final Set<String> TIMES = words("utc received_utc start_utc end_utc snoozed_until");
     private static final Set<String> GROUPS = words("profile reminders backflush descale preferences");
     private static final Set<String> CATEGORIES = words("type format source transport kind event association");

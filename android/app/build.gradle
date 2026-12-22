@@ -9,7 +9,7 @@ android {
     buildFeatures { buildConfig true }
     namespace 'com.rotarypumpers.meraki'
     compileSdk 35
-    defaultConfig { applicationId 'com.rotarypumpers.meraki'; minSdk 26; targetSdk 35; versionCode 146; versionName '0.4.72-beta.6.1'; manifestPlaceholders = [appLabel: 'Meraki Companion'] }
+    defaultConfig { applicationId 'com.rotarypumpers.meraki'; minSdk 26; targetSdk 35; versionCode 155; versionName '0.4.72-beta.6.2'; manifestPlaceholders = [appLabel: 'Meraki Companion'] }
     defaultConfig {
         buildConfigField 'String', 'VISUALIZER_CLIENT_ID', '"' + visualizerClientId + '"'
     }
@@ -21,6 +21,7 @@ android {
 }
 
 dependencies {
+    implementation "org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.2.5"
     implementation "com.journeyapps:zxing-android-embedded:4.3.0"
     testImplementation "org.robolectric:robolectric:4.16.1"
     testImplementation "junit:junit:4.13.2"
@@ -28,6 +29,11 @@ dependencies {
 }
 
 tasks.withType(Test).configureEach {
+    // Test-only archive; an explicit fixture supplied by the caller still takes precedence.
+    environment "RP_SIM_BACKUP", providers.environmentVariable("RP_SIM_BACKUP")
+        .getOrElse(rootProject.file("tests/fixtures/removal-synthetic-backup.tar.gz").absolutePath)
+    inputs.file(providers.environmentVariable("RP_SIM_BACKUP")
+        .getOrElse(rootProject.file("tests/fixtures/removal-synthetic-backup.tar.gz").absolutePath))
     systemProperty "robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2"
     systemProperty "companion.screenshot.dir", rootProject.file("../../validation/native-screens").absolutePath
     maxHeapSize = "3g"

@@ -1,5 +1,18 @@
 # Meraki Companion changelog
 
+## Beta 6.2 · build 155 · December 2026
+
+- Ghost shot: your reference shot is drawn as a faint curve behind the shot you're pulling, so you can see if you're running faster or slower. Pick any saved shot with "Use as ghost". A short explanation shows when you turn it on (also in Help).
+- Dial-in hints with real numbers: after a shot Companion says what happened and what to change, e.g. "Shot took 32.0 s; target 24–27 s. Set grinder from 12 to 13."
+- Apply now shows the exact change before you tap it (e.g. "Apply · Dose 18.0 → 18.2 g"), with Undo. Apply only appears on your newest shot. Grind is always advice only; Companion never changes the grinder.
+- Add shot: enter a shot by hand if you forgot to record it.
+- Enter dose: if the grind wasn't recorded, type the dose from the machine's screen and Companion uses it for the ratio and hints.
+- Boiler and group head temperatures saved with every shot.
+- Optional MQTT / Home Assistant live readings (off by default). This adds Android's foreground service permissions, used only when you turn it on.
+- Build number shown in About.
+- Shot exports are named by date and time (meraki-shot-2026-12-22-0722.json).
+- Standard Gradle build: 271 passed, 0 failed, 4 skipped; release lint 0 errors, 132 warnings. Setup, removal and pairing unchanged from Beta 6.1.
+
 ## Beta 6.1 · build 146 · December 2026
 
 - Setup now accepts matching 120 V and 220 V machines at 50 or 60 Hz, with display 1.1.1-70 and controller 5.1.4. The measured ranges are 85–135 V and 198–254 V respectively.

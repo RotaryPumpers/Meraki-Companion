@@ -3,8 +3,8 @@ package com.rotarypumpers.meraki;
 import android.app.Activity;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
+
+
 import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -19,6 +19,16 @@ final class DesignBoard extends FrameLayout {
   MUTED=CompanionPalette.MUTED, GREEN=CompanionPalette.DARK_GREEN, PALE=CompanionPalette.PALE;
  private final java.util.ArrayList<Placement> places=new java.util.ArrayList<>();
  private record Placement(View view,int x,int y,int w,int h) {}
+ private Placement flow;
+ private int flowExtra,flowHeight,baseHeight;
+ // Only the dial-in card opts into this layout. Other screens retain the approved geometry.
+ void flowSection(View view,int x,int y,int w,int originalHeight){
+  flow=new Placement(view,x,y,w,originalHeight);addView(view);
+ }
+ boolean hasFlow(){return flow!=null;}
+ int flowExtra(){return flowExtra;}
+ int flowAfter(){return flow==null?Integer.MAX_VALUE:flow.y+flow.h;}
+ private int shift(Placement p){return flow!=null&&p.y>=flow.y+flow.h?flowExtra:0;}
  DesignBoard(Activity a,int scene,int end){super(a);this.a=a;this.scene=scene;this.end=end;ui=new RedesignUi(a);setClipChildren(true);}
  static float pixels(Activity a,float targetDp){
   float density=a.getResources().getDisplayMetrics().density;
@@ -31,6 +41,8 @@ final class DesignBoard extends FrameLayout {
   t.setFontFeatureSettings("tnum");
  }
  static final class Fit extends TextView {
+  private final android.graphics.Rect inkBounds=new android.graphics.Rect();
+
   Fit(Activity a,String text,float size,int color,boolean bold,int gravity){
    super(a);font(a,this,size,bold,color);setSingleLine(true);setHorizontallyScrolling(false);setMaxLines(1);setGravity(gravity);setText(text);
    setEllipsize(null);setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_SIMPLE);
@@ -64,7 +76,7 @@ final class DesignBoard extends FrameLayout {
    sx=Math.min(1f,Math.max(1,getWidth()-getPaddingLeft()-getPaddingRight())/(float)natural);
    sy=Math.min(1f,Math.max(1,getHeight()-getPaddingTop()-getPaddingBottom())/(float)Math.max(1,drawn.getHeight()));
    if(getTextSize()>=getResources().getDisplayMetrics().density*30){
-    android.graphics.Rect ink=new android.graphics.Rect();paint.getTextBounds(getText().toString(),0,getText().length(),ink);
+    android.graphics.Rect ink=inkBounds;paint.getTextBounds(getText().toString(),0,getText().length(),ink);
     if(ink.height()>0){sy=Math.min(1f,Math.max(1,getHeight())/(float)ink.height());}
    }
   }
@@ -77,7 +89,7 @@ final class DesignBoard extends FrameLayout {
    float x=gravity==Gravity.CENTER_HORIZONTAL?(getWidth()-width)/2:gravity==Gravity.RIGHT?getWidth()-getPaddingRight()-width:getPaddingLeft();
    float y=(getHeight()-height)/2;
    if(getTextSize()>=getResources().getDisplayMetrics().density*30){
-    android.graphics.Rect ink=new android.graphics.Rect();drawn.getPaint().getTextBounds(getText().toString(),0,getText().length(),ink);
+    android.graphics.Rect ink=inkBounds;drawn.getPaint().getTextBounds(getText().toString(),0,getText().length(),ink);
     if(ink.height()>0)y=(getHeight()-ink.height()*sy)/2-(drawn.getLineBaseline(0)+ink.top)*sy;
    }
    int save=c.save();c.translate(x,y);c.scale(sx,sy);drawn.draw(c);c.restoreToCount(save);
@@ -127,17 +139,27 @@ final class DesignBoard extends FrameLayout {
  }
  @Override protected void onMeasure(int ws,int hs){
   int w=MeasureSpec.getSize(ws),h=MeasureSpec.getSize(hs);
-  float sx=w/395f,sy=h/(float)(end-40);
+  baseHeight=flow==null?h:ui.dp(end-40);
+  float sx=w/395f,sy=baseHeight/(float)(end-40);
+  flowExtra=0;
+  if(flow!=null){
+   int fw=Math.round((flow.x+flow.w)*sx)-Math.round(flow.x*sx);
+   flow.view.measure(MeasureSpec.makeMeasureSpec(fw,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
+   int slot=Math.round((flow.y+flow.h-40)*sy)-Math.round((flow.y-40)*sy);
+   flowHeight=Math.max(slot,flow.view.getMeasuredHeight());flowExtra=flowHeight-slot;
+   flow.view.measure(MeasureSpec.makeMeasureSpec(fw,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(flowHeight,MeasureSpec.EXACTLY));
+  }
   for(Placement p:places){
    int l=Math.round(p.x*sx),r=Math.round((p.x+p.w)*sx);
    int t=Math.round((p.y-40)*sy),b=Math.round((p.y+p.h-40)*sy);
    p.view.measure(MeasureSpec.makeMeasureSpec(Math.max(0,r-l),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(Math.max(0,b-t),MeasureSpec.EXACTLY));
   }
-  setMeasuredDimension(w,h);
+  setMeasuredDimension(w,baseHeight+flowExtra);
  }
  @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
-  float sx=(r-l)/395f,sy=(b-t)/(float)(end-40);
-  for(Placement p:places){int x=Math.round(p.x*sx),y=Math.round((p.y-40)*sy);
-   p.view.layout(x,y,Math.round((p.x+p.w)*sx),Math.round((p.y+p.h-40)*sy));}
+  float sx=(r-l)/395f,sy=baseHeight/(float)(end-40);
+  for(Placement p:places){int x=Math.round(p.x*sx),y=Math.round((p.y-40)*sy)+shift(p);
+   p.view.layout(x,y,Math.round((p.x+p.w)*sx),Math.round((p.y+p.h-40)*sy)+shift(p));}
+  if(flow!=null){int x=Math.round(flow.x*sx),y=Math.round((flow.y-40)*sy);flow.view.layout(x,y,Math.round((flow.x+flow.w)*sx),y+flowHeight);}
  }
 }

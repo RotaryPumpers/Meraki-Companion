@@ -21,7 +21,7 @@ public class SupportLogPrivacyTest {
         JSONArray care=new JSONArray().put(new JSONObject().put("kind","group_flush").put("id","care-secret"));
         Files.write(dir.resolve("session-123.jsonl"),sample.toString().getBytes(StandardCharsets.UTF_8));
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();
-        LogArchive.writeSupport(dir.toFile(),bytes,shots,care,"0.4.71-beta.5.5","1.1.1-70");
+        LogArchive.writeSupport(dir.toFile(),bytes,shots,care,"0.4.72-beta.6.4-cleanup-lab",153,"1.1.1-70");
         Set<String> names=new HashSet<>();
         try(ZipInputStream zip=new ZipInputStream(new ByteArrayInputStream(bytes.toByteArray()))){
             for(ZipEntry e;(e=zip.getNextEntry())!=null;){
@@ -33,7 +33,10 @@ public class SupportLogPrivacyTest {
                     assertEquals(10,result.length());
                     assertEquals(36,result.getJSONObject(0).getJSONArray("samples").getJSONObject(0).getInt("weight_g"));
                 }
-                if(e.getName().equals("versions.json"))assertEquals("1.1.1-70",new JSONObject(text).getString("display"));
+                if(e.getName().equals("versions.json")){
+                    JSONObject versions=new JSONObject(text);assertEquals("1.1.1-70",versions.getString("display"));
+                    assertEquals(153,versions.getInt("companion_build"));assertEquals("0.4.72-beta.6.4-cleanup-lab",versions.getString("companion"));
+                }
                 if(e.getName().equals("care-events.json"))assertEquals("group_flush",new JSONArray(text).getJSONObject(0).getString("kind"));
             }
         }
@@ -43,7 +46,7 @@ public class SupportLogPrivacyTest {
         Path dir = Files.createTempDirectory("support-export");
         String time = "2000-01-01T00:00:12.345Z";
         JSONObject secrets = new JSONObject().put("pid",99).put("start_ticks",456).put("app_pointer",789)
-            .put("host","machine.local").put("ip","192.0.2.1").put("mac","02:00:00:00:00:01")
+            .put("host","machine.local").put("ip","192.0.2.1").put("mac","00:00:5E:00:53:01")
             .put("pairing",new JSONObject().put("token","pair-secret")).put("reason","socket at [2001:db8::7]")
             .put("source","machine.local").put("utc",time);
         int[] registers = new int[112];
@@ -70,7 +73,7 @@ public class SupportLogPrivacyTest {
                 String content = new String(zip.readAllBytes(),StandardCharsets.UTF_8);
                 assertTrue(content.contains(time));
                 for (String secret : new String[]{"pid","start_ticks","app_pointer","machine.local","192.0.2.1",
-                    "02:00:00:00:00:01","pair-secret","pairing","flow_fault_machine","2001:db8::7","28765"})
+                    "00:00:5E:00:53:01","pair-secret","pairing","flow_fault_machine","2001:db8::7","28765"})
                     assertFalse(entry.getName()+" leaked "+secret,content.contains(secret));
                 if (entry.getName().startsWith("session-")) {
                     String[] lines = content.split("\n");
