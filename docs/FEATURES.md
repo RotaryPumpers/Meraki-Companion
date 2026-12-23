@@ -166,6 +166,10 @@ Use the Android file picker to open or save files. Journal import accepts up to 
 - Preview the transfer. Include the original date, measured grind dose where available, final yield, brew time, recorded settings, weight and flow curves, and available bag information. Including written tasting notes is optional.
 - Enter the exact bean, grinder, and method names already in Beanconqueror. Companion remembers those selections after sending. It warns before sending a shot it has previously handed off because another send may create a duplicate.
 
+## Home Assistant
+
+Use Home Assistant, or an iPhone? Meraki Companion for Home Assistant shows your machine live on a tablet, keeps every shot, and can set up or remove Companion on your Meraki: https://github.com/RotaryPumpers/Meraki-Companion-Home-Assistant
+
 ## Preview boundaries and verification
 
 - **Measure versus estimate.** Cup flow comes from changes in scale weight with a shared two-second smoothing method. First drip is inferred from the rise in weight. Brew and grind times are estimated from sampled state transitions. Electrical power is a diagnostic reading. The displayed nominal extraction pressure and pre-infusion setting are not measured pressure curves.

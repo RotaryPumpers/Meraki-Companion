@@ -212,9 +212,12 @@ If a step stops, keep the backup and do what the app says. Don't keep retrying. 
 
 **I can export for Visualizer, but direct sign-in is unavailable.** Export is available by default. Direct sign-in uses a developer’s own registered client ID. See the [Android build notes](android/README.md#build).
 
+## Home Assistant
+
+Use Home Assistant, or an iPhone? Meraki Companion for Home Assistant shows your machine live on a tablet, keeps every shot, and can set up or remove Companion on your Meraki: https://github.com/RotaryPumpers/Meraki-Companion-Home-Assistant
+
 ## Related development
 
-- **Home Assistant:** A separate dashboard prototype is in development for live recording, exploring saved shots, and comparing weight curves. It can import compatible Companion recipe backups. The prototype reads machine data and runs separately from this Android preview.
 - **MerakiThing:** Companion can optionally sync shots and recipes over a paired local connection. Development of the separate MerakiThing project continues. See the [sync details](docs/FEATURES.md#merakithing-shot-and-recipe-sync).
 
 ## Development and feedback
