@@ -67,7 +67,7 @@ final class DialGraphView extends View {
   }
   double start=Double.isFinite(origin)?origin:rows.length()>0&&rows.optJSONObject(0)!=null?rows.optJSONObject(0).optDouble("uptime"):0;
   List<double[]> weight=values(rows,0,start,.75),flow=values(rows,1,start,.75);
-  double maxT=mode==Mode.GRIND?10:ShotDial.timeScale(recipe),maxW=mode==Mode.GRIND?20:Math.max(40,recipe==null?40:recipe.optDouble("yield_g",36));
+  double maxT=mode==Mode.GRIND?10:ShotTargets.timeScale(recipe),maxW=mode==Mode.GRIND?20:Math.max(40,recipe==null?40:recipe.optDouble("yield_g",36));
   double savedStop=shot==null?Double.NaN:ShotInsights.bound(shot,"stop_bounds")-start;
   if(Double.isFinite(savedStop)){weight.removeIf(q->Double.isFinite(q[0])&&q[0]>savedStop);flow.removeIf(q->Double.isFinite(q[0])&&q[0]>savedStop);}
   for(double[] q:weight)if(Double.isFinite(q[0]))maxT=Math.max(maxT,q[0]);
@@ -84,7 +84,7 @@ final class DialGraphView extends View {
   double end=Double.isFinite(stop)&&Double.isFinite(start)?Math.max(0,stop-start):Double.POSITIVE_INFINITY;
   float traceRight=Float.isFinite((float)end)?x(Math.min(end,maxT),maxT,l,r):r;
   float mid=mode==Mode.GRIND||compact?bottom:top+(bottom-top)*.61f;
-  if(ShotDial.window(recipe)&&mode==Mode.BREW){float x1=x(recipe.optDouble("time_s"),maxT,l,r),x2=x(recipe.optDouble("time_max_s"),maxT,l,r);p.setStyle(Paint.Style.FILL);p.setColor(0x77b4d6c2);c.drawRect(x1,top,x2,mid,p);}
+  if(ShotTargets.window(recipe)&&mode==Mode.BREW){float x1=x(recipe.optDouble("time_s"),maxT,l,r),x2=x(recipe.optDouble("time_max_s"),maxT,l,r);p.setStyle(Paint.Style.FILL);p.setColor(0x77b4d6c2);c.drawRect(x1,top,x2,mid,p);}
   grid(c,l,r,top,mid,maxW,"");
   double target=recipe==null?Double.NaN:recipe.optDouble(mode==Mode.GRIND?"dose_g":"yield_g");
   if(!detail&&Double.isFinite(target))line(c,l,y(target,maxW,top,mid),r,y(target,maxW,top,mid),CompanionPalette.ACCENT,1.5f,true);

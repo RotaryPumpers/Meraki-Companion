@@ -23,7 +23,7 @@ public final class ManualShot {
   Instant.parse(s.getString("start_utc"));
   if(!ShotDose.manual(s)||!s.optBoolean("complete")||!s.optBoolean("finished")||s.optBoolean("interrupted")||s.getJSONArray("samples").length()!=0||s.has("start_bounds")||s.has("stop_bounds")||s.has("grind_workflow")||s.optBoolean("dial_target"))throw new JSONException("Invalid manual shot");
   checked(s.getDouble("entered_dose_g"),0.1,500,"dose");checked(s.getDouble("settled_yield_g"),0.1,2000,"yield");checked(s.getDouble("duration_estimate_s"),0.1,3600,"shot time");
-  if(s.has("grind_setting")){double g=checked(s.getDouble("grind_setting"),1,30,"grind setting");if(g!=Math.floor(g))throw new JSONException("Grind must be a whole number");}
+  if(s.has("grind_setting"))checked(s.getDouble("grind_setting"),1,30,"grind setting");
   if(s.has("brew_target_c"))checked(s.getDouble("brew_target_c"),0,120,"brew temperature");
   if(s.has("dose_target_g"))checked(s.getDouble("dose_target_g"),0.1,500,"dose target");
   if(s.has("yield_target_g"))checked(s.getDouble("yield_target_g"),0.1,2000,"yield target");

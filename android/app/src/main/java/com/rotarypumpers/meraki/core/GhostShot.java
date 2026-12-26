@@ -19,7 +19,7 @@ public final class GhostShot {
  static boolean usable(JSONObject s){return s!=null&&s.optBoolean("complete")&&!s.optBoolean("interrupted")&&!JournalBrowse.review(s)&&Double.isFinite(ShotInsights.average(s));}
  static boolean onTarget(JSONObject s){
   if(!usable(s))return false;JSONObject r=s.optJSONObject("recipe");
-  if(!ShotDial.yieldOnTarget(r,s.optDouble("settled_yield_g",Double.NaN))||!ShotDial.window(r))return false;
+  if(!ShotTargets.yieldOnTarget(r,s.optDouble("settled_yield_g",Double.NaN))||!ShotTargets.window(r))return false;
   return "In window".equals(ShotTimeWindow.result(s));
  }
  private static boolean sameId(JSONObject s,JSONObject recipe){

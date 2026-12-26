@@ -7,7 +7,7 @@ final class ShotAssessment {
  static String summary(JSONObject shot) {
   JSONObject recipe=shot.optJSONObject("recipe");
   if(recipe==null)return "";
-  String yield=com.rotarypumpers.meraki.core.ShotDial.yieldResult(recipe,shot.optDouble("settled_yield_g",Double.NaN));
+  String yield=com.rotarypumpers.meraki.core.ShotStatus.yieldResult(recipe,shot.optDouble("settled_yield_g",Double.NaN));
   String time=recipe.has("shot_time_window")?(com.rotarypumpers.meraki.core.ShotTimeWindow.enabled(recipe)?com.rotarypumpers.meraki.core.ShotTimeWindow.result(shot):""):metric(shot,recipe,"duration_estimate_s","time_s","time_max_s","Time","s",true);
   return yield+(time.isEmpty()?"":" · "+time);
  }
@@ -25,14 +25,14 @@ final class ShotAssessment {
    }else if("gapped".equals(shot.optString("capture_quality")))return "Time uncertain";
   }
   double rounded=Math.round(value*10.0)/10.0;
-  if(rounded<lo)return String.format(Locale.US,timing?"%.1f s fast":"Yield %.1f g below",lo-rounded);
-  if(rounded>hi)return String.format(Locale.US,timing?"%.1f s slow":"Yield %.1f g above",rounded-hi);
+  if(rounded<lo)return String.format(Locale.US,timing?"Time %.1f s below target":"Yield %.1f g below",lo-rounded);
+  if(rounded>hi)return String.format(Locale.US,timing?"Time %.1f s above target":"Yield %.1f g above",rounded-hi);
   return title+" on target";
  }
  static String savedResult(JSONObject shot){
   String prefix=com.rotarypumpers.meraki.core.ShotInsights.shortEvent(shot)?"Short event saved":"Saved";
   JSONObject recipe=shot.optJSONObject("recipe");
-  String yield=recipe==null?"":com.rotarypumpers.meraki.core.ShotDial.yieldResult(recipe,shot.optDouble("settled_yield_g",Double.NaN));
+  String yield=recipe==null?"":com.rotarypumpers.meraki.core.ShotStatus.yieldResult(recipe,shot.optDouble("settled_yield_g",Double.NaN));
   if(yield.endsWith("above")||yield.endsWith("below"))yield=yield.substring(6)+" target";
   return prefix+" · "+result(shot)+(yield.isEmpty()?"":" · "+yield);
  }

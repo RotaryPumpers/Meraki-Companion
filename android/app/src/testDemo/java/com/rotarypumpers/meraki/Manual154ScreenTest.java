@@ -23,10 +23,10 @@ public class Manual154ScreenTest {
   ActivityController<MainActivity> c=Robolectric.buildActivity(MainActivity.class,new Intent(RuntimeEnvironment.getApplication(),MainActivity.class).putExtra("preview","ready").putExtra("freeze",true)).setup().visible();
   MainActivity a=c.get();JSONObject r=ShotInsightsScreensTest.recipe(),recorded=ShotInsightsScreensTest.shot(r,"2025-12-20T12:00:00Z",28,false);recorded.remove("grind_workflow");
   a.previewSeed(r,new JSONArray().put(recorded));
-  a.show(true);Assert.assertTrue(text(root(a),"Add shot"));
+  a.show(true);Assert.assertNotNull(root(a).findViewWithTag("add-shot-fab"));
   JSONObject m=ManualShot.create(Instant.parse("2025-12-21T12:00:00Z"),r,18,36,28,12,90,18,36,"Sour","manual");
-  ManualShotsScreen.save(a,null,m);a.showShotDetails(m);Assert.assertTrue(text(root(a),"Entered by hand"));Assert.assertTrue(text(root(a),"Edit shot"));Assert.assertFalse(text(root(a),"Use as ghost"));Assert.assertEquals(0,count(root(a),DialGraphView.class));Assert.assertTrue(DialInScreen.canOfferApply(a,m));Assert.assertFalse(DialInScreen.canOfferApply(a,recorded));
-  a.show(true);Assert.assertTrue(text(root(a),"Entered by hand"));Assert.assertEquals(1,count(root(a),ShotSparkline.class));
+  ManualShotsScreen.save(a,null,m);a.showShotDetails(m);Assert.assertTrue(text(root(a),"Entered by hand"));Assert.assertTrue(text(root(a),"Edit shot"));Assert.assertFalse(text(root(a),"Use as ghost"));Assert.assertEquals(0,count(root(a),DialGraphView.class));Assert.assertTrue(DialInScreen.isCurrentHint(a,m));Assert.assertFalse(DialInScreen.isCurrentHint(a,recorded));
+  a.show(true);Assert.assertTrue(text(root(a),"Entered by hand"));Assert.assertEquals(2,count(root(a),ShotStatusView.class));
   try{GhostChoice.select(a,m.getString("start_utc"),r.getString("id"));Assert.fail();}catch(java.io.IOException expected){}
   ManualShotsScreen.enteredDose(a,recorded.getString("start_utc"),17.6);JSONObject updated=a.currentShot(recorded.getString("start_utc"),recorded);Assert.assertEquals(17.6,ShotDose.entered(updated),.001);updated=new JSONObject(updated.toString());updated.remove("entered_dose_g");Assert.assertEquals(recorded.toString(),updated.toString());
   a.showShotDetails(a.currentShot(recorded.getString("start_utc"),recorded));Assert.assertTrue(text(root(a),"17.6 g (entered)"));Assert.assertTrue(text(root(a),"Edit entered dose"));

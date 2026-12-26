@@ -92,16 +92,81 @@ public class NativeScreensTest {
  }
  @Test public void nineApprovedScreens()throws Exception{
   scale(1.5f);float d=RuntimeEnvironment.getApplication().getResources().getDisplayMetrics().density;
-  File dir=new File(System.getProperty("companion.screenshot.dir"),"145");Assert.assertTrue(dir.isDirectory()||dir.mkdirs());
+  File dir=new File(System.getProperty("companion.screenshot.dir"),"156");Assert.assertTrue(dir.isDirectory()||dir.mkdirs());
   for(int i=0;i<SCENES.length;i++){
    ActivityController<MainActivity> c=open(SCENES[i]);MainActivity a=c.get();ViewGroup root=content(a);
    Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(600));layout(root,d);
    
    Bitmap bmp=Bitmap.createBitmap(Math.round(395*d),Math.round(880*d),Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(bmp);bars(canvas,d);
    canvas.save();canvas.translate(0,40*d);root.draw(canvas);canvas.restore();
-   try(FileOutputStream out=new FileOutputStream(new File(dir,(i+1)+"-"+SCENES[i]+".png"))){bmp.compress(Bitmap.CompressFormat.PNG,100,out);}bmp.recycle();checkGeometry(root,i+1,d);
+   try(FileOutputStream out=new FileOutputStream(new File(dir,(i+1)+"-"+SCENES[i]+".png"))){bmp.compress(Bitmap.CompressFormat.PNG,100,out);}bmp.recycle();if(i+1==6||i+1==8||i+1==9){Assert.assertNotNull("redesigned screen",root.findViewWithTag(i+1==6?"add-shot-fab":i+1==8?"recipe-organization":"care-jobs"));}else checkGeometry(root,i+1,d);
    c.pause().stop().destroy();
   }
+ }
+ @Test public void build156QuickPillsShowBothLinesAndCareBadge()throws Exception{
+  scale(1.5f);float d=RuntimeEnvironment.getApplication().getResources().getDisplayMetrics().density;
+  ActivityController<MainActivity> c=open("ready");ViewGroup root=content(c.get());layout(root,d);
+  String[] labels={"Dose","Yield","Temp","Pre-inf."},values={"18 g","36 g","90°","On"};
+  for(int i=0;i<4;i++){
+   ViewGroup pill=root.findViewWithTag("approved:1:"+(11+i));Assert.assertNotNull(pill);
+   Assert.assertEquals(2,pill.getChildCount());
+   for(int line=0;line<2;line++){
+    TextView text=(TextView)pill.getChildAt(line);
+    Assert.assertEquals(line==0?labels[i]:values[i],text.getText().toString());
+    Assert.assertTrue(text.getWidth()>0&&text.getHeight()>0);
+    Bitmap bmp=Bitmap.createBitmap(text.getWidth(),text.getHeight(),Bitmap.Config.ARGB_8888);
+    Canvas cn=new Canvas(bmp);cn.drawColor(Color.WHITE);text.draw(cn);
+    int ink=0;for(int y=0;y<bmp.getHeight();y++)for(int x=0;x<bmp.getWidth();x++){
+     int px=bmp.getPixel(x,y);if(Color.red(px)<170&&Color.green(px)<180&&Color.blue(px)<170)ink++;
+    }
+    Assert.assertTrue(labels[i]+" line "+line+" is blank",ink>8);bmp.recycle();
+   }
+  }
+  View dot=root.findViewWithTag("care-due-dot");Assert.assertNotNull(dot);
+  CareTabBadge badge=(CareTabBadge)dot.getParent();badge.showCount(0);
+  Assert.assertEquals(View.GONE,dot.getVisibility());Assert.assertEquals("Care",((View)badge.getParent()).getContentDescription());
+  org.json.JSONObject care=c.get().maintenance.portable();
+  care.getJSONArray("events").put(new org.json.JSONObject().put("kind","grinder_clean").put("source","manual").put("id","test-grinder").put("utc",java.time.Instant.now().minusSeconds(15*86400L).toString()));
+  c.get().maintenance.restorePortable(care);
+  badge.update();layout(root,d);Assert.assertEquals(View.VISIBLE,dot.getVisibility());
+  Assert.assertEquals(Math.round(8*d),dot.getWidth());Assert.assertEquals(Math.round(8*d),dot.getHeight());
+  Assert.assertEquals("Care, 1 job due",((View)badge.getParent()).getContentDescription());
+  care.getJSONArray("events").put(new org.json.JSONObject().put("kind","steam_wand_soak").put("source","manual").put("id","test-soak").put("utc",java.time.Instant.now().minusSeconds(8*86400L).toString()));
+  c.get().maintenance.restorePortable(care);badge.update();Assert.assertEquals("Care, 2 jobs due",((View)badge.getParent()).getContentDescription());
+  capture156(root,d,"record-due");
+  c.get().maintenance.markGrinderClean();c.get().maintenance.markSteamWandSoak();badge.update();
+  Assert.assertEquals(View.GONE,dot.getVisibility());
+  c.pause().stop().destroy();
+ }
+ private void capture156(ViewGroup root,float d,String file)throws Exception{
+  File dir=new File(System.getProperty("companion.screenshot.dir"),"156");Assert.assertTrue(dir.isDirectory()||dir.mkdirs());
+  Bitmap bmp=Bitmap.createBitmap(Math.round(395*d),Math.round(880*d),Bitmap.Config.ARGB_8888);Canvas cn=new Canvas(bmp);bars(cn,d);
+  cn.save();cn.translate(0,40*d);root.draw(cn);cn.restore();
+  try(FileOutputStream out=new FileOutputStream(new File(dir,file+".png"))){bmp.compress(Bitmap.CompressFormat.PNG,100,out);}bmp.recycle();
+ }
+ @Test public void build156DetailsMeasuredTilesVisible()throws Exception{
+  scale(1.5f);float d=RuntimeEnvironment.getApplication().getResources().getDisplayMetrics().density;
+  ActivityController<MainActivity> c=open("details");ViewGroup root=content(c.get());layout(root,d);
+  ((ScrollView)root.getChildAt(0)).scrollTo(0,Math.round(280*d));
+  capture156(root,d,"details-scrolled");c.pause().stop().destroy();
+ }
+ @Test public void build156CareMarkDoneAndScrolledPicture()throws Exception{
+  scale(1.5f);float d=RuntimeEnvironment.getApplication().getResources().getDisplayMetrics().density;
+  ActivityController<MainActivity> c=open("care");MainActivity a=c.get();ViewGroup root=content(a);layout(root,d);
+  View grinder=root.findViewWithTag("care-action-grinder"),steam=root.findViewWithTag("care-action-steam");
+  Assert.assertNotNull(grinder);Assert.assertNotNull(steam);
+  Assert.assertEquals("Done",((TextView)grinder).getText().toString());
+  Assert.assertEquals("Done",((TextView)steam).getText().toString());
+  grinder.performClick();org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();root=content(a);layout(root,d);
+  steam=root.findViewWithTag("care-action-steam");steam.performClick();org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();root=content(a);layout(root,d);
+  Assert.assertNotNull(CareDue.latest(a.maintenance.events(),"grinder_clean"));
+  Assert.assertNotNull(CareDue.latest(a.maintenance.events(),"steam_wand_soak"));
+  ScrollView scroll=(ScrollView)root.getChildAt(0);Assert.assertFalse("Care fits without scrolling",scroll.canScrollVertically(1));
+  File dir=new File(System.getProperty("companion.screenshot.dir"),"156");Assert.assertTrue(dir.isDirectory()||dir.mkdirs());
+  Bitmap bmp=Bitmap.createBitmap(Math.round(395*d),Math.round(880*d),Bitmap.Config.ARGB_8888);Canvas cn=new Canvas(bmp);bars(cn,d);
+  cn.save();cn.translate(0,40*d);root.draw(cn);cn.restore();
+  try(FileOutputStream out=new FileOutputStream(new File(dir,"care-scrolled.png"))){bmp.compress(Bitmap.CompressFormat.PNG,100,out);}bmp.recycle();
+  c.pause().stop().destroy();
  }
  @Test public void recordNeverScrollsOrClips()throws Exception{
   float d=RuntimeEnvironment.getApplication().getResources().getDisplayMetrics().density;

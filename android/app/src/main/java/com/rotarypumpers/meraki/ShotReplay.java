@@ -65,10 +65,10 @@ final class ShotReplay extends Dialog {
   if(prefix.length()>1){double[] rates=com.rotarypumpers.meraki.core.CupFlow.rates(prefix,.75);flow=Double.isFinite(rates[rates.length-1])&&rates[rates.length-1]>0;}
   if(Double.isFinite(weight)&&prefix.length()>0){JSONObject last=prefix.optJSONObject(prefix.length()-1);
    if(last!=null&&last.optDouble("uptime")<end)try{prefix.put(new JSONObject().put("uptime",end).put("weight_g",weight));}catch(Exception ignored){}}
-  ring.update(ShotRingView.Scene.BREW,com.rotarypumpers.meraki.core.ShotDial.fraction(weight,target),
-   com.rotarypumpers.meraki.core.ShotDial.fraction(position,com.rotarypumpers.meraki.core.ShotDial.timeScale(replayRecipe)),
-   com.rotarypumpers.meraki.core.ShotDial.window(replayRecipe)?replayRecipe.optDouble("time_s")/com.rotarypumpers.meraki.core.ShotDial.timeScale(replayRecipe):0,
-   com.rotarypumpers.meraki.core.ShotDial.window(replayRecipe)?1:0,flow,"","",false);
+  ring.update(ShotRingView.Scene.BREW,com.rotarypumpers.meraki.core.ShotTargets.fraction(weight,target),
+   com.rotarypumpers.meraki.core.ShotTargets.fraction(position,com.rotarypumpers.meraki.core.ShotTargets.timeScale(replayRecipe)),
+   com.rotarypumpers.meraki.core.ShotTargets.window(replayRecipe)?replayRecipe.optDouble("time_s")/com.rotarypumpers.meraki.core.ShotTargets.timeScale(replayRecipe):0,
+   com.rotarypumpers.meraki.core.ShotTargets.window(replayRecipe)?1:0,flow,"","",false);
   numbers.setText(Double.isFinite(weight)?String.format(Locale.US,"%.1f g   ·   %.1f s",weight,position):String.format(Locale.US,"— g   ·   %.1f s",position));
   clock.setText(String.format(Locale.US,"%.1f / %.1f s",position,playbackDuration()));phase.setText(position>=timeline.duration()?"Brew ended":Double.isFinite(weight)?"Brewing":"Missing sample");
   replayGraph.live(DialGraphView.Mode.BREW,prefix,timeline.start,replayRecipe,null);
@@ -78,10 +78,10 @@ final class ShotReplay extends Dialog {
  void pause(){playing=false;handler.removeCallbacks(tick);if(play!=null)play.setText(position>=playbackDuration()?"Replay":"Play");}
  private void update(){if(replayGraph!=null){updateFullReplay();return;}double[] values=timeline.at(position);
  JSONObject recipe=shot.optJSONObject("recipe");double target=shot.optDouble("yield_target_g",Double.NaN);
- ring.update(ShotRingView.Scene.BREW,com.rotarypumpers.meraki.core.ShotDial.fraction(values[0],target),
- com.rotarypumpers.meraki.core.ShotDial.fraction(position,com.rotarypumpers.meraki.core.ShotDial.timeScale(recipe)),
- com.rotarypumpers.meraki.core.ShotDial.window(recipe)?recipe.optDouble("time_s")/com.rotarypumpers.meraki.core.ShotDial.timeScale(recipe):0,
- com.rotarypumpers.meraki.core.ShotDial.window(recipe)?1:0,false,"","",false);numbers.setText((Double.isFinite(values[0])?String.format(Locale.US,"%.1f g",values[0]):"— g")+"  /  "+(Double.isFinite(NominalPressure.at(shot,position))?String.format(Locale.US,"%.0f bar",NominalPressure.at(shot,position)):"— bar"));clock.setText(String.format(Locale.US,"%.1f / %.1f sec",position,playbackDuration()));JSONObject pi=shot.optJSONObject("pre_infusion");phase.setText(position>=timeline.duration()?"Brew ended":!Double.isFinite(values[0])?"No sample at this time":pi!=null&&pi.optInt("enabled")==1&&position<pi.optDouble("duration_setting_s")?"Pre-infusion":"Brewing");chart.replayAt(timeline.start+Math.min(position,timeline.duration()));
+ ring.update(ShotRingView.Scene.BREW,com.rotarypumpers.meraki.core.ShotTargets.fraction(values[0],target),
+ com.rotarypumpers.meraki.core.ShotTargets.fraction(position,com.rotarypumpers.meraki.core.ShotTargets.timeScale(recipe)),
+ com.rotarypumpers.meraki.core.ShotTargets.window(recipe)?recipe.optDouble("time_s")/com.rotarypumpers.meraki.core.ShotTargets.timeScale(recipe):0,
+ com.rotarypumpers.meraki.core.ShotTargets.window(recipe)?1:0,false,"","",false);numbers.setText((Double.isFinite(values[0])?String.format(Locale.US,"%.1f g",values[0]):"— g")+"  /  "+(Double.isFinite(NominalPressure.at(shot,position))?String.format(Locale.US,"%.0f bar",NominalPressure.at(shot,position)):"— bar"));clock.setText(String.format(Locale.US,"%.1f / %.1f sec",position,playbackDuration()));JSONObject pi=shot.optJSONObject("pre_infusion");phase.setText(position>=timeline.duration()?"Brew ended":!Double.isFinite(values[0])?"No sample at this time":pi!=null&&pi.optInt("enabled")==1&&position<pi.optDouble("duration_setting_s")?"Pre-infusion":"Brewing");chart.replayAt(timeline.start+Math.min(position,timeline.duration()));
  if(referenceTimeline!=null){double[] r=referenceTimeline.at(Math.min(position,referenceTimeline.duration()));referenceNumbers.setText(position>=referenceTimeline.duration()?"Brew ended · "+ShotAssessment.result(reference):Double.isFinite(r[0])?String.format(Locale.US,"%.1f g · %.1f s",r[0],position):"Missing sample · "+String.format(Locale.US,"%.1f s",position));referenceChart.replayAt(referenceTimeline.start+Math.min(position,referenceTimeline.duration()));if(position>=timeline.duration())numbers.setText("Brew ended · "+ShotAssessment.result(shot));}
  seek.setProgress((int)(1000*position/playbackDuration()));}
  protected void onStart(){super.onStart();getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT);if(!playing&&position==0){playing=true;play.setText("Pause");tickTime=SystemClock.uptimeMillis();handler.post(tick);}}

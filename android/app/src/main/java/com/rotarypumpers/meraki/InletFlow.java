@@ -6,6 +6,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 final class InletFlow {
+    static final double MAX_UNMEASURED_FRACTION=0.25;
+    static final String UNMEASURED_NOTE="couldn't measure";
     static double rate(JSONObject sample) {
         if (sample == null) return Double.NaN;
         JSONArray registers = sample.optJSONArray("registers");
@@ -39,31 +41,28 @@ final class InletFlow {
         double stop = ShotInsights.bound(shot, "stop_bounds");
         double limit = ShotInsights.gapLimit(shot);
         double previousTime = Double.NaN, previousRate = Double.NaN, volume = 0;
-        boolean covered = false, missing = false, belowRange = false;
-        double previousWeight = Double.NaN;
-        boolean previousZeroBrew = false;
+        boolean covered = false, missing = false, previousBrew = false;
+        double firstTime=Double.NaN,coveredUntil=Double.NaN,unmeasuredSeconds=0;
         for (int i = 0; rows != null && i < rows.length(); i++) {
             JSONObject row = rows.optJSONObject(i);
-            if (row == null) { missing = true; previousZeroBrew=false; continue; }
+            if (row == null) { missing = true; continue; }
             double time = row.optDouble("uptime");
             if (!Double.isFinite(time) || !Double.isFinite(start) || time < start) continue;
             JSONArray regs = row.optJSONArray("registers");
             boolean brew = row.optInt("brew_active", regs != null && (regs.optInt(22)==1 || (regs.optInt(33)&0x1000)!=0) ? 1 : 0)==1;
-            double weight = row.optDouble("weight_g");
-            if (!Double.isFinite(weight) && regs != null && regs.length()>39)
-                weight = (short)regs.optInt(39)/10.0;
-            boolean zeroBrew = brew && rate(row)==0;
-            if (zeroBrew && previousZeroBrew && time>previousTime && time-previousTime<=limit
-                    && (!Double.isFinite(stop) || time<=stop) && weight>previousWeight)
-                belowRange = true;
-            previousWeight = weight;
-            previousZeroBrew = zeroBrew;
             double rate = filledRate(rows, i, limit, start, stop);
+            if(!Double.isFinite(firstTime)&&(!Double.isFinite(stop)||time<=stop))firstTime=time;
             if (Double.isFinite(previousTime)) {
                 double dt = time - previousTime;
                 if (dt > 0 && dt <= limit && Double.isFinite(previousRate)) {
-                    volume += previousRate * (Double.isFinite(stop) ? Math.min(time,stop)-previousTime : dt);
-                    covered = true;
+                    double interval=Double.isFinite(stop)?Math.min(time,stop)-previousTime:dt;
+                    if(interval>0){
+                        volume += previousRate*interval;
+                        // Count elapsed active-brew intervals still reporting zero after the existing
+                        // isolated-dropout fill. Cup-scale noise alone is no longer a partial verdict.
+                        if(previousBrew&&previousRate==0)unmeasuredSeconds+=interval;
+                        covered = true;coveredUntil=previousTime+interval;
+                    }
                 } else {
                     points.put(new JSONArray().put(previousTime-start).put(JSONObject.NULL));
                     missing = true;
@@ -74,6 +73,7 @@ final class InletFlow {
             if (!Double.isFinite(rate)) missing = true;
             previousTime = time;
             previousRate = rate;
+            previousBrew=brew;
         }
         double boiler = shot.optDouble("boiler_start_c", shot.optDouble("boiler_first_c"));
         boolean fault=shot.optBoolean("no_water_flow");
@@ -99,8 +99,14 @@ final class InletFlow {
         detail.put("tankInterrupted","tank_removed".equals(shot.optString("interruption_reason")));
         detail.put("machineError",MachineError.history(shot));
         detail.put("inletRates", points);
-        detail.put("waterIn", belowRange ? "partial (flow below meter range)" : covered && !missing && Double.isFinite(stop)
-                && shot.optInt("pre_tare_samples_omitted", 0) == 0
-                ? Math.round(volume) + " ml" : "Unavailable");
+        double duration=stop-start;
+        // Refuse a numeric total if the capture lacks meter data or meaningful coverage.
+        // A small boundary gap (at most one sampling interval) is normal.
+        boolean reliable=covered&&!missing&&Double.isFinite(duration)&&duration>0&&
+                Double.isFinite(firstTime)&&firstTime-start<=limit&&Double.isFinite(coveredUntil)&&stop-coveredUntil<=limit
+                &&shot.optInt("pre_tare_samples_omitted",0)==0&&volume>0;
+        boolean couldnMeasure=reliable&&unmeasuredSeconds>duration*MAX_UNMEASURED_FRACTION+1e-8;
+        detail.put("waterIn", reliable?(couldnMeasure?"—":Math.round(volume)+" ml"):"");
+        detail.put("waterInNote",couldnMeasure?UNMEASURED_NOTE:"");
     }
 }

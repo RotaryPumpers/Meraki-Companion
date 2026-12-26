@@ -170,6 +170,7 @@ final class RecipeQuickChanges {
             __activity.quickRestore.connected(__activity.quickBase!=null && !pin.equals(__activity.quickReconnectPin));
             __activity.quickReconnectPin="";
         }
+        PendingApplyCheck.onSample(__activity);
         if(__activity.quickBase==null){__activity.quickRetryRequired=false;return;}
         boolean steaming=__activity.recordSample.registers[24]==1 || (__activity.recordSample.registers[33]&0x4000)!=0;
         if(__activity.quickRestore.sample(SystemClock.elapsedRealtime(),__activity.recordSample.active,steaming,__activity.quickReady()) && !__activity.quickRetryRequired)

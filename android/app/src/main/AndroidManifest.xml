@@ -16,6 +16,7 @@
     <activity android:name="com.journeyapps.barcodescanner.CaptureActivity" tools:node="remove" />
     <activity android:name=".MqttSettingsActivity" android:exported="false" />
     <activity android:name=".PhoneSetupActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|fontScale|screenLayout" />
+    <provider android:name=".RecapShareProvider" android:authorities="${applicationId}.recap-share" android:exported="false" android:grantUriPermissions="true" />
     <provider android:name=".SetupBackupProvider" android:authorities="${applicationId}.setup-backup" android:exported="false" android:grantUriPermissions="true" />
     <activity android:name=".PairingScanActivity" android:exported="false" />
     <service android:name=".MqttPublisher" android:exported="false" android:foregroundServiceType="connectedDevice" />

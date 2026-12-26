@@ -66,9 +66,8 @@ public class CleanupParityTest {
             Assert.assertEquals(2,saved.length());Assert.assertEquals("Regression note",saved.getJSONObject(1).getString("notes"));
             Assert.assertTrue(saved.getJSONObject(1).getBoolean("favourite"));
             String journal=saved.toString(), library=new RecipeStore(a.getFilesDir()).load().toString();
-            // With no live pairing, Apply and Undo cannot write to the machine or library.
-            call(a,"dialApply",new Class<?>[]{JSONObject.class},saved.getJSONObject(1));
-            call(a,"dialUndo",new Class<?>[0]);
+            // Hint advice is read-only; the old send/Undo entry points no longer exist.
+            for(java.lang.reflect.Method method:MainActivity.class.getDeclaredMethods())Assert.assertFalse(method.getName().equals("dialApply")||method.getName().equals("dialUndo"));
             Assert.assertEquals(journal,new JsonStore(a.getFilesDir()).load().toString());
             Assert.assertEquals(library,new RecipeStore(a.getFilesDir()).load().toString());
         } finally {c.pause().stop().destroy();}

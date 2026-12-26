@@ -5,7 +5,7 @@ enum SetupProgress {
  CHECK("Check", "Checking the machine"),
  BACKUP("Backup", "Saving and checking your private backup"),
  COPY("Copy", "Copying and checking setup tools"),
- INSTALL("Install", "Installing and checking machine software"),
+ INSTALL("Install", "Installing and checking Companion's service"),
  START("Start", "Starting Companion services"),
  PAIR("Pair", "Verifying and saving phone pairing"),
  CONFIRM("Confirm", "Confirming startup and pairing");

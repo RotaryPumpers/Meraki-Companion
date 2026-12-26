@@ -21,7 +21,7 @@ final class ShotOverview {
   ShotRingView ring=new ShotRingView(a);
   int size=ui.narrow()?100:140;
   row.addView(ring,ui.dp(size),ui.dp(size));
-  ring.update(ShotRingView.Scene.OVERVIEW,ShotDial.fraction(yield,recipe==null?Double.NaN:recipe.optDouble("yield_g")),ShotDial.fraction(time,ShotDial.timeScale(recipe)),ShotDial.window(recipe)?recipe.optDouble("time_s")/ShotDial.timeScale(recipe):0,ShotDial.window(recipe)?1:0,false,"","",false);
+  ring.update(ShotRingView.Scene.OVERVIEW,ShotTargets.fraction(yield,recipe==null?Double.NaN:recipe.optDouble("yield_g")),ShotTargets.fraction(time,ShotTargets.timeScale(recipe)),ShotTargets.window(recipe)?recipe.optDouble("time_s")/ShotTargets.timeScale(recipe):0,ShotTargets.window(recipe)?1:0,false,"","",false);
   ring.setContentDescription("Play saved shot");ring.setOnClickListener(v->actions.run("replay"));
   LinearLayout words=ui.column();if(ui.narrow())row.addView(words);else ui.weight(row,words,10);
   Button star=ui.button(s.optBoolean("favourite")?"★":"☆",false,()->actions.run("favourite"));
@@ -31,12 +31,12 @@ final class ShotOverview {
   words.addView(ui.label(value(time,1," s"),27,CompanionPalette.TEXT,true));
   words.addView(ui.label("▶  Replay the pour",14,CompanionPalette.ACCENT,true));
   row.setOnClickListener(v->actions.run("replay"));row.setContentDescription("Replay shot");
-  ShotDial.Verdict verdict=ShotDial.assess(s,ref);
-  LinearLayout banner=ui.column();banner.setPadding(ui.dp(14),ui.dp(12),ui.dp(14),ui.dp(12));
-  banner.setBackground(ui.shape(verdict.positive?CompanionPalette.SURFACE:0xfff6e5d8,0,18));ui.add(root,banner,10);
-  banner.addView(ui.label(verdict.title,18,verdict.positive?CompanionPalette.ACCENT:CompanionPalette.WARNING,true));
-  if(!verdict.hint.isEmpty()&&!verdict.hint.equals(verdict.title))banner.addView(ui.label(verdict.hint,15,CompanionPalette.TEXT,false));
-  if(!verdict.favourite.isEmpty())banner.addView(ui.label(verdict.favourite,14,CompanionPalette.MUTED,false));
+  String status=ShotStatus.notice(s);
+  if(!status.isEmpty())root.addView(ui.label(status,15,CompanionPalette.MUTED,false));
+  if(DialHintSettings.enabled(a)){
+   String advice=DialIn.assess(s,new JSONArray()).text;
+   if(!advice.isEmpty())root.addView(new DialHintCard(a,"Dial-in hint",advice,false));
+  }
   LinearLayout graphCard=ui.card(root);graphCard.addView(ui.label("Cup weight, grams",16,CompanionPalette.TEXT,true));
   DialGraphView graph=new DialGraphView(a);graph.saved(s,ref);graphCard.addView(graph,-1,ui.dp(235));
   String ratio=Double.isFinite(dose)&&dose>0&&Double.isFinite(yield)?String.format(Locale.US,"1:%.2f",yield/dose):"—";
@@ -44,11 +44,16 @@ final class ShotOverview {
   JSONObject inlet=new JSONObject();try{InletFlow.describe(s,inlet);}catch(Exception ignored){}
   String[] names={measured?"Dose, weighed":"Target dose","Ratio","Grind","First drip","Boiler","Water in"};
   String water=inlet.optString("waterIn","");
-  if(water.equalsIgnoreCase("unavailable")||water.isEmpty())water="—";
-  else if(water.startsWith("partial"))water="Partial";
-  String[] vals={value(dose,1," g"),ratio,s.has("grind_setting")?s.optString("grind_setting"):"—",value(drip,1," s"),value(boiler,1," °C"),water};
+
+  String[] vals={value(dose,1," g"),ratio,com.rotarypumpers.meraki.core.GrindSteps.format(s.optDouble("grind_setting")),value(drip,1," s"),value(boiler,1," °C"),water};
   int cols=ui.narrow()?1:3;LinearLayout line=null;
-  for(int i=0;i<names.length;i++){if(i%cols==0){line=ui.row();ui.add(root,line,5);}ui.weight(line,ui.tile(names[i],vals[i]),i%cols==0?0:6);}
+  for(int i=0;i<names.length;i++){
+   if(i==5&&water.isEmpty())continue;
+   if(i%cols==0){line=ui.row();ui.add(root,line,5);}
+   LinearLayout tile=ui.tile(names[i],vals[i]);String note=inlet.optString("waterInNote");
+   if(i==5&&!note.isEmpty())tile.addView(ui.label(note,11,CompanionPalette.MUTED,false));
+   ui.weight(line,tile,i%cols==0?0:6);
+  }
   LinearLayout actionsRow=ui.row();ui.add(root,actionsRow,8);
   ui.weight(actionsRow,ui.button("Compare",false,()->actions.run("compare")),0);
   ui.weight(actionsRow,ui.button("Share",false,()->actions.run("share")),6);

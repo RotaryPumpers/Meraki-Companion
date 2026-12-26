@@ -16,7 +16,6 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.LooperMode;
 import org.robolectric.shadows.ShadowAlertDialog;
-import org.robolectric.shadows.ShadowToast;
 import static org.junit.Assert.*;
 
 /** No connection, pairing, or transport. Exercise existing UI entry points with synthetic results. */
@@ -66,7 +65,7 @@ public class RecipeControlParity151Test {
                     seed(a,i);finish(a,i,status,TARGET[i]);assertPending(a,i,false);
                     assertEquals(TARGET[i],prefs(a).getInt(KEY[i]+"_last_verified",-1));
                     assertNote(a,i,"Last "+KEY[i]+" update: "+FORMATTED[i]+" · "+(status.equals("verified")?"verified":"already set")+" · "+PRESERVED[i]+" unchanged");
-                    assertEquals(LABEL[i]+" "+FORMATTED[i]+" · "+status,ShadowToast.getTextOfLatestToast());
+                    AlertDialog notice=ShadowAlertDialog.getLatestAlertDialog();assertEquals(LABEL[i]+" "+FORMATTED[i]+" · "+status,Shadows.shadowOf(notice).getMessage().toString());notice.getButton(AlertDialog.BUTTON_POSITIVE).performClick();idle();
                 }
                 seed(a,i);finish(a,i,"busy",TARGET[i]);assertPending(a,i,false);assertNote(a,i,LABEL[i]+" not applied · another update is running");
                 seed(a,i);finish(a,i,"rejected",TARGET[i]);assertPending(a,i,false);assertNote(a,i,LABEL[i]+" request declined · machine settings unchanged");

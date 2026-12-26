@@ -27,10 +27,9 @@ public class Build153Test {
  }
  private void hint(View v,String expected,boolean apply){
   TextView t=v.findViewWithTag("dial-hint-text");full(t);Assert.assertEquals(expected,t.getText().toString());
-  TextView button=v.findViewWithTag("dial-hint-apply");
-  if(!apply){Assert.assertNull(button);return;}
-  full(button);if("Apply".contentEquals(button.getText())){TextView change=v.findViewWithTag("dial-hint-change");Assert.assertEquals(View.VISIBLE,change.getVisibility());full(change);Assert.assertEquals("Dose 18.0 → 17.8 g",change.getText().toString());}
-  else Assert.assertEquals("Apply · Dose 18.0 → 17.8 g",button.getText().toString());
+  Assert.assertNull(v.findViewWithTag("dial-hint-apply"));
+  Assert.assertNull(v.findViewWithTag("dial-hint-undo"));
+  Assert.assertNull(v.findViewWithTag("dial-hint-change"));
  }
  @Test public void hintsAtLargestFontAndOlderGhost()throws Exception{
   Configuration cfg=new Configuration(RuntimeEnvironment.getApplication().getResources().getConfiguration());cfg.fontScale=2f;
@@ -41,7 +40,7 @@ public class Build153Test {
   old.getJSONObject("grind_workflow").put("settled_dose_g",18.4);latest.getJSONObject("grind_workflow").put("settled_dose_g",18.4);
   JSONArray shots=new JSONArray().put(old).put(latest);a.previewSeed(r,shots);
   String expected=DialIn.assess(latest,shots).text;
-  Assert.assertTrue(DialInScreen.canOfferApply(a,latest));Assert.assertFalse(DialInScreen.canOfferApply(a,old));
+  Assert.assertTrue(DialInScreen.isCurrentHint(a,latest));Assert.assertFalse(DialInScreen.isCurrentHint(a,old));
   a.previewFrame("saved",1,latest);a.previewPage("saved",latest);hint(root(a),expected,true);
   a.previewPage("recipes",latest);hint(root(a),expected,true);
   a.previewPage("details",old);hint(root(a),DialIn.assess(old,shots).text,false);

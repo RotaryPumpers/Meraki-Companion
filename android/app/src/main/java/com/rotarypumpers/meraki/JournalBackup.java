@@ -14,6 +14,7 @@ final class JournalBackup {
         JSONObject totals=usage.backup();
         if(!totals.has("machine_periods"))totals.put("machine_periods",new JSONArray());
         JSONObject options=new JSONObject(settings.toString());
+        if(!options.has(DialHintSettings.KEY))options.put(DialHintSettings.KEY,true);
         boolean animations=false;
         for(String kind:new String[]{"dose","brew","steam"}){
             String key="record_animation_"+kind;
@@ -41,7 +42,7 @@ final class JournalBackup {
         if(!thing.isEmpty())com.rotarypumpers.meraki.core.MachineAddress.privateIpv4(thing);
         for(java.util.Iterator<String> it=settings.keys();it.hasNext();){
             String key=it.next();
-            if(key.startsWith("record_animation_")||key.equals("steam_reminder")||key.equals("notices")){
+            if(key.startsWith("record_animation_")||key.equals("steam_reminder")||key.equals("notices")||key.equals(DialHintSettings.KEY)){
                 if(!(settings.get(key) instanceof Boolean))throw new IOException("Invalid backup switch");
             }else if(!(settings.get(key) instanceof String))throw new IOException("Invalid backup preference");
         }

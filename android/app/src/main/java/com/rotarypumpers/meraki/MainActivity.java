@@ -75,12 +75,13 @@ public final class MainActivity extends Activity {
     void renderWater(){RecordDashboardScreen.renderWater(this);}
     UsageTotals usage;
     MaintenanceStore maintenance;
-    RecipeStore recipes; JSONObject selectedRecipe; int journalLimit=30;
+    RecipeStore recipes; volatile JSONObject selectedRecipe; int journalLimit=30;
     String journalQuery="",recipeQuery="";int currentPage=0;int journalFilter=0;int journalScrollY=0;boolean journalOldest=false;
     final AtomicBoolean syncing=new AtomicBoolean(); volatile boolean cancelSync;
     final Map<String,JSONObject> captures=new HashMap<>();
     final ExecutorService worker=Executors.newSingleThreadExecutor();final AtomicBoolean running=new AtomicBoolean(),busy=new AtomicBoolean();volatile SecureRecorderTransport secureConnection;JsonStore store;volatile JSONArray shots=new JSONArray(),live=new JSONArray();LinearLayout body;TextView status,weight,scaleLabel,detail,workflowStatus,lastResult;EditText ip;Button connect,stop;ShotChart chart;String log;Typeface face,serifFace;static final int BG=CompanionPalette.BACKGROUND,FG=CompanionPalette.TEXT,MUTED=CompanionPalette.MUTED,GOLD=CompanionPalette.ACCENT;
-    public void onCreate(Bundle saved){super.onCreate(saved);mqttOwner=new java.lang.ref.WeakReference<>(this);selectHeatMachine(getPreferences(0).getString("heat_machine",""));if(saved!=null)pendingShotExport=saved.getStringArrayList("pending_shot_export");face=getResources().getFont(R.font.space_grotesk);serifFace=Typeface.create(face,Typeface.BOLD);store=new JsonStore(getFilesDir());usage=new UsageTotals(getFilesDir());maintenance=new MaintenanceStore(getFilesDir());recipes=new RecipeStore(getFilesDir());try{String selected=getPreferences(0).getString("selected_recipe","");JSONArray savedRecipes=recipes.load();for(int i=0;i<savedRecipes.length();i++)if(selected.equals(savedRecipes.getJSONObject(i).optString("id")))selectedRecipe=savedRecipes.getJSONObject(i);}catch(Exception e){toast("Recipes could not be read; original file retained");}try{shots=store.load();if(CaptureColors.upgrade(shots))store.save(shots);}catch(Exception e){toast("Journal could not be read; original file retained");}try{usage.backfill(shots,new File(getFilesDir(),"grinder-events.jsonl"));}catch(Exception e){toast("Usage totals unavailable: "+e.getMessage());}rememberPairedMachine(false);show(false);
+    MerakiPlusFeed plusFeed; TextView plusLive;
+    public void onCreate(Bundle saved){super.onCreate(saved);LegacyHintRecovery.run(getPreferences(0));plusFeed=new MerakiPlusFeed(this);mqttOwner=new java.lang.ref.WeakReference<>(this);selectHeatMachine(getPreferences(0).getString("heat_machine",""));if(saved!=null)pendingShotExport=saved.getStringArrayList("pending_shot_export");face=getResources().getFont(R.font.space_grotesk);serifFace=Typeface.create(face,Typeface.BOLD);store=new JsonStore(getFilesDir());usage=new UsageTotals(getFilesDir());maintenance=new MaintenanceStore(getFilesDir());recipes=new RecipeStore(getFilesDir());try{String selected=getPreferences(0).getString("selected_recipe","");JSONArray savedRecipes=recipes.load();for(int i=0;i<savedRecipes.length();i++)if(selected.equals(savedRecipes.getJSONObject(i).optString("id")))selectedRecipe=savedRecipes.getJSONObject(i);}catch(Exception e){toast("Recipes could not be read; original file retained");}try{shots=store.load();if(CaptureColors.upgrade(shots))store.save(shots);}catch(Exception e){toast("Journal could not be read; original file retained");}try{usage.backfill(shots,new File(getFilesDir(),"grinder-events.jsonl"));}catch(Exception e){toast("Usage totals unavailable: "+e.getMessage());}rememberPairedMachine(false);show(false);
         if(new MqttSettings(this).enabled())try{MqttPublisher.start(this);}catch(RuntimeException ignored){}if(BuildConfig.DEBUG&&"demo".equals(BuildConfig.BUILD_TYPE)&&getIntent().hasExtra("preview")){try{Class.forName("com.rotarypumpers.meraki.DemoPresentation").getMethod("start",MainActivity.class).invoke(null,this);}catch(Exception e){throw new IllegalStateException("Preview could not start",e);}}visualizer().callback(getIntent());if(saved==null&&BuildConfig.DEBUG&&"demo".equals(BuildConfig.BUILD_TYPE)&&getIntent().getBooleanExtra("show_picker",false)){machineMaintenance().pick();return;}}
     String appVersion(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(android.content.pm.PackageManager.NameNotFoundException e){return "Version unavailable";}}
     int dp(int n){return ActivityUi.dp(this, n);}
@@ -122,7 +123,7 @@ public final class MainActivity extends Activity {
     void thingMenu(){SettingsScreen.thingMenu(this);}
     void scanThing(){SettingsScreen.scanThing(this);}
     void syncThing(){SettingsScreen.syncThing(this);}
-    void toast(String s){runOnUiThread(()->Toast.makeText(this,s,Toast.LENGTH_LONG).show());}
+    void toast(String s){runOnUiThread(()->ReadableMessage.show(this,s));}
     void show(boolean journal){showPage(journal?1:0);}
     ApprovedPages approvedPages(){return ActivityUi.approvedPages(this);}
     void shotSearchDialog(){ShotsScreen.shotSearchDialog(this);}
@@ -275,13 +276,7 @@ public final class MainActivity extends Activity {
     void finishRecipePIJournal()throws IOException{RecipeApply.finishRecipePIJournal(this);}
     String detailShotId="";
     String latestShotId(){return DialInScreen.latestShotId(this);}
-    JSONArray dialHistory(){return DialInScreen.dialHistory(this);}
-    void storeDialHistory(JSONArray changes,String shot){DialInScreen.storeDialHistory(this, changes, shot);}
     DialIn.Advice dialAdvice(JSONObject shot){return DialInScreen.dialAdvice(this, shot);}
-    boolean dialReady(JSONObject shot,DialIn.Field field,double before){return DialInScreen.dialReady(this, shot, field, before);}
-    boolean dialAllowedLive(DialIn.Field field,double value){return DialInScreen.dialAllowedLive(this, field, value);}
-    void dialApply(JSONObject original){DialInScreen.dialApply(this, original);}
-    void dialUndo(){DialInScreen.dialUndo(this);}
     void refreshDialScreen(){DialInScreen.refreshDialScreen(this);}
     void renderDialPanel(LinearLayout panel,JSONObject shot){DialInScreen.renderDialPanel(this, panel, shot);}
     void dialSave(JSONObject original){DialInScreen.dialSave(this, original);}
@@ -328,8 +323,8 @@ public final class MainActivity extends Activity {
         setupReconnectPending=false;
         if(!running.get()&&!busy.get())startRecording();
     }
-    protected void onResume(){super.onResume();foreground=true;dashboardHandler.removeCallbacks(dashboardTick);dashboardHandler.post(dashboardTick);temperatureAllowed=true;UpdateNotices.onAppOpen(this);waterHandler.removeCallbacks(waterRefresh);waterHandler.post(waterRefresh);new Handler(Looper.getMainLooper()).post(this::reconnectAfterSetup);}
-    protected void onPause(){cancelElectricalProbe();recordAction.cancel();recipeOperation.interrupt();if(recipeProgress!=null)recipeProgress.dismiss();temperatureAllowed=false;TemperatureControlTransport control=temperatureConnection;if(control!=null)control.close();YieldControlTransport yield=yieldConnection;if(yield!=null)yield.close();DoseControlTransport dose=doseConnection;if(dose!=null)dose.close();HomeControlTransport home=homeConnection;if(home!=null)home.close();PreinfusionControlTransport pi=piConnection;if(pi!=null)pi.close();foreground=false;waterHandler.removeCallbacks(waterRefresh);renderWater();if(retryPending)disconnect();dismissCupReminder();dashboardHandler.removeCallbacks(dashboardTick);if(replay!=null)replay.pause();super.onPause();}
+    protected void onResume(){super.onResume();if(plusFeed!=null)plusFeed.start();foreground=true;dashboardHandler.removeCallbacks(dashboardTick);dashboardHandler.post(dashboardTick);temperatureAllowed=true;UpdateNotices.onAppOpen(this);waterHandler.removeCallbacks(waterRefresh);waterHandler.post(waterRefresh);new Handler(Looper.getMainLooper()).post(this::reconnectAfterSetup);}
+    protected void onPause(){if(plusFeed!=null)plusFeed.stop();cancelElectricalProbe();recordAction.cancel();recipeOperation.interrupt();if(recipeProgress!=null)recipeProgress.dismiss();temperatureAllowed=false;TemperatureControlTransport control=temperatureConnection;if(control!=null)control.close();YieldControlTransport yield=yieldConnection;if(yield!=null)yield.close();DoseControlTransport dose=doseConnection;if(dose!=null)dose.close();HomeControlTransport home=homeConnection;if(home!=null)home.close();PreinfusionControlTransport pi=piConnection;if(pi!=null)pi.close();foreground=false;waterHandler.removeCallbacks(waterRefresh);renderWater();if(retryPending)disconnect();dismissCupReminder();dashboardHandler.removeCallbacks(dashboardTick);if(replay!=null)replay.pause();super.onPause();}
     void startRecording(){RecordScreen.startRecording(this);}
     void startRecordingAttempt(){RecordScreen.startRecordingAttempt(this);}
 
@@ -351,7 +346,7 @@ public final class MainActivity extends Activity {
         sheet.row("Set up your Meraki","Install from this phone",false,()->connectionAction(this::openPhoneSetup));
         sheet.row("Pair this phone","",true,()->connectionAction(this::phonePairingChooser));
         sheet.row("Machine address","",false,()->connectionAction(this::machineAddress));
-        sheet.row("Machine software",machineMaintenance().summary(),false,()->machineMaintenance().check());
+        sheet.row("Companion on the machine",machineMaintenance().summary(),false,()->machineMaintenance().check());
         sheet.footer(RemovalScreen.pending(this)?"Resume Companion removal":"Remove Companion from the machine",CompanionPalette.DANGER,()->new RemovalScreen(this).show());
         try{
             boolean undo=usage.canUndoReset();
@@ -458,7 +453,7 @@ public final class MainActivity extends Activity {
     void diagnostic(String event,String reason)throws Exception{RecordJournal.diagnostic(this, event, reason);}
     synchronized void addShot(JSONObject o)throws Exception{RecordJournal.addShot(this, o);}
     void loadDemo(){RecordJournal.loadDemo(this);}
-    protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==7812){if(result==RESULT_OK&&new SecureLinkCredentials(this).configured()){show(false);setupReconnectPending=true;new Handler(Looper.getMainLooper()).post(this::reconnectAfterSetup);}return;}if(request==MachineMaintenance.PICK_PACKAGE){if(result==RESULT_OK&&data!=null&&data.getData()!=null)machineMaintenance().selected(data.getData());return;}if(request==8259){if(result==RESULT_OK&&data!=null){try{JSONObject c=ThingJournal.pair(data.getStringExtra(PairingScanActivity.RESULT));getPreferences(0).edit().putString("thing_pair",c.toString()).apply();syncThing();}catch(Exception e){toast("Could not pair: "+e.getMessage());}}return;}if(qrPairing().result(request,result,data))return;if(visualizer().fileResult(request,result,data))return;if(request==8043){recordPhotoResult(result,data);return;}fileOperationResult(request,result,data);}
+    protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==7185){if(result==RESULT_OK&&data!=null&&data.getData()!=null)MerakiPlusFeedUi.result(this,data);return;}if(request==7812){if(result==RESULT_OK&&new SecureLinkCredentials(this).configured()){show(false);setupReconnectPending=true;new Handler(Looper.getMainLooper()).post(this::reconnectAfterSetup);}return;}if(request==MachineMaintenance.PICK_PACKAGE){if(result==RESULT_OK&&data!=null&&data.getData()!=null)machineMaintenance().selected(data.getData());return;}if(request==8259){if(result==RESULT_OK&&data!=null){try{JSONObject c=ThingJournal.pair(data.getStringExtra(PairingScanActivity.RESULT));getPreferences(0).edit().putString("thing_pair",c.toString()).apply();syncThing();}catch(Exception e){toast("Could not pair: "+e.getMessage());}}return;}if(qrPairing().result(request,result,data))return;if(visualizer().fileResult(request,result,data))return;if(request==8043){recordPhotoResult(result,data);return;}fileOperationResult(request,result,data);}
     void fileOperationResult(int request,int result,Intent data){BackupExportScreen.fileOperationResult(this, request, result, data);}
 
     JSONObject fullBackup() throws Exception {return BackupExportScreen.fullBackup(this);}
@@ -475,5 +470,5 @@ public final class MainActivity extends Activity {
         if(a!=null)a.runOnUiThread(()->{if(!a.foreground&&!a.isDestroyed())a.disconnect();});
     }
     protected void onStop(){super.onStop();if(!new MqttSettings(this).enabled())disconnect();}
-    protected void onDestroy(){if(mqttOwner.get()==this)mqttOwner.clear();if(qrPairing!=null)qrPairing.destroy();if(visualizer!=null)visualizer.destroy();closeDetailPage();if(replay!=null)replay.dismiss();cancelSync=true;disconnect();worker.shutdown();annotations.shutdown();dashboardHandler.removeCallbacks(dashboardTick);electricalWorker.shutdownNow();temperatureWorker.shutdownNow();TemperatureControlTransport control=temperatureConnection;if(control!=null)control.close();YieldControlTransport yield=yieldConnection;if(yield!=null)yield.close();DoseControlTransport dose=doseConnection;if(dose!=null)dose.close();HomeControlTransport home=homeConnection;if(home!=null)home.close();PreinfusionControlTransport pi=piConnection;if(pi!=null)pi.close();super.onDestroy();}
+    protected void onDestroy(){if(plusFeed!=null)plusFeed.destroy();if(mqttOwner.get()==this)mqttOwner.clear();if(qrPairing!=null)qrPairing.destroy();if(visualizer!=null)visualizer.destroy();closeDetailPage();if(replay!=null)replay.dismiss();cancelSync=true;disconnect();worker.shutdown();annotations.shutdown();dashboardHandler.removeCallbacks(dashboardTick);electricalWorker.shutdownNow();temperatureWorker.shutdownNow();TemperatureControlTransport control=temperatureConnection;if(control!=null)control.close();YieldControlTransport yield=yieldConnection;if(yield!=null)yield.close();DoseControlTransport dose=doseConnection;if(dose!=null)dose.close();HomeControlTransport home=homeConnection;if(home!=null)home.close();PreinfusionControlTransport pi=piConnection;if(pi!=null)pi.close();super.onDestroy();}
 }

@@ -67,7 +67,7 @@ public final class MqttSettingsActivity extends Activity {
         stop=button(controls,"Stop sharing",false,()->{MqttPublisher.stop(this);status.setText("Sharing is off.");refresh();});
         refresh();
     }
-    private void statusError(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
+    private void statusError(String s){ReadableMessage.show(this,s);}
     private void refresh(){if(test!=null){test.setEnabled(!busy);enable.setEnabled(!busy&&!settings.enabled());stop.setEnabled(settings.enabled());}}
     private MqttSettings.Config config(){
         try{return new MqttSettings.Config(host.getText().toString().trim(),Integer.parseInt(port.getText().toString()),user.getText().toString().trim(),password.getText().toString(),tls.isChecked());}

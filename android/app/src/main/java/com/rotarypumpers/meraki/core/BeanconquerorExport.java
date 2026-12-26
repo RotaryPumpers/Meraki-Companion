@@ -27,7 +27,7 @@ public final class BeanconquerorExport {
                 .put("waterIn", quantity(0, "ml"))
                 .put("beverageOut", quantity(shot.getDouble("settled_yield_g"), "g"))
                 .put("brewTime", rounded(shot.getDouble("duration_estimate_s")))
-                .put("grindSize", String.valueOf(shot.getInt("grind_setting")))
+                .put("grindSize", GrindSteps.format(shot.getDouble("grind_setting")))
                 .put("grinderName", "Meraki integrated grinder")
                 .put("preparationMethod", "Meraki espresso")
                 .put("preparationType", "PORTAFILTER");

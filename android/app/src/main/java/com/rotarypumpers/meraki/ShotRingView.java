@@ -5,7 +5,7 @@ import android.content.Context;
 import android.graphics.*;
 import android.os.SystemClock;
 import android.view.View;
-import com.rotarypumpers.meraki.core.ShotDial;
+import com.rotarypumpers.meraki.core.ShotTargets;
 
 /** Native, read-only scene. Interpolation never exceeds the most recently received sample. */
 final class ShotRingView extends View {
@@ -26,7 +26,7 @@ final class ShotRingView extends View {
  }
  float shownOuter(){return shownOuter;}
  void update(Scene s,double outer,double inner,double start,double end,boolean stream,String label,String units,boolean animate){
-  float o=(float)ShotDial.fraction(outer,1),i=(float)ShotDial.fraction(inner,1);
+  float o=(float)ShotTargets.fraction(outer,1),i=(float)ShotTargets.fraction(inner,1);
   boolean different=s!=scene||o!=toOuter||i!=toInner;
   if(different){fromOuter=s==scene?shownOuter:0;fromInner=s==scene?shownInner:0;toOuter=o;toInner=i;changed=SystemClock.uptimeMillis();}
   scene=s;bandStart=(float)start;bandEnd=(float)end;flow=stream;center=label;unit=units;

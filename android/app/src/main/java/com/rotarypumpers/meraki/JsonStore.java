@@ -54,6 +54,7 @@ final class JsonStore {
     }
 
     static JSONObject validateImported(JSONObject o)throws JSONException{
+        if(MerakiPlusImport.isPlus(o))return MerakiPlusImport.restored(o);
         Instant.parse(o.getString("start_utc"));if(ShotDose.manual(o)){ManualShot.validate(o);return new JSONObject(o.toString());}if(o.has("entered_dose_g")&&!ShotDose.valid(o.getDouble("entered_dose_g")))throw new JSONException("Invalid entered dose");JSONArray samples=o.getJSONArray("samples");boolean thingSummary="MerakiThing".equals(o.optString("source"))&&o.optString("thing_id").matches("(pi|phone)-[0-9a-f]{64}");
         if((samples.length()==0&&!thingSummary)||samples.length()>2000)throw new JSONException("Invalid sample count");
         double prev=-1;for(int i=0;i<samples.length();i++){JSONObject x=samples.getJSONObject(i);double t=x.getDouble("uptime");if(!Double.isFinite(t)||t<=prev)throw new JSONException("Invalid sample order");prev=t;if(thingSummary&&!x.has("registers")){if(!Double.isFinite(x.getDouble("weight_g")))throw new JSONException("Invalid cup weight");continue;}JSONArray r=x.getJSONArray("registers");if((r.length()!=72&&r.length()!=112))throw new JSONException("Invalid registers");for(int j=0;j<r.length();j++){double raw=r.getDouble(j);if(raw<0||raw>65535||raw!=Math.floor(raw))throw new JSONException("Invalid register value");}}
