@@ -1,18 +1,18 @@
 # Meraki Companion feature reference
 
-**Version covered:** Meraki Companion Beta 6.2 (Android 0.4.72, build 155). This reference follows the app's screens and tools. [Build instructions and validation results](../android/README.md)
+**Version covered:** Meraki Companion Beta 6.3 (Android 0.4.73, build 169). This reference follows the app's screens and tools. [Build instructions and validation results](../android/README.md)
 
-### New in Beta 6.2
+### New in Beta 6.3
 
-- Ghost shot: your reference shot is drawn as a faint curve behind the shot you're pulling, so you can see if you're running faster or slower. Pick any saved shot with "Use as ghost". A short explanation shows when you turn it on (also in Help).
-- Dial-in hints with real numbers: after a shot Companion says what happened and what to change, e.g. "Shot took 32.0 s; target 24–27 s. Set grinder from 12 to 13."
-- Apply now shows the exact change before you tap it (e.g. "Apply · Dose 18.0 → 18.2 g"), with Undo. Apply only appears on your newest shot. Grind is always advice only; Companion never changes the grinder.
-- Add shot: enter a shot by hand if you forgot to record it.
-- Enter dose: if the grind wasn't recorded, type the dose from the machine's screen and Companion uses it for the ratio and hints.
-- Boiler and group head temperatures saved with every shot.
-- Optional MQTT / Home Assistant live readings (off by default). This adds Android's foreground service permissions, used only when you turn it on.
-- Build number shown in About.
-- Shot exports are named by date and time (meraki-shot-2026-12-22-0722.json).
+- Your Year to Date: a story-style recap of your shots, with your persona, shot signature and a shareable card. In Tools, and on Shots during December and January.
+- Hints are advice only now. Recipes and quick buttons still apply settings.
+- Hints on/off setting.
+- Smaller grind suggestions for stepless grinders (quarter and half marks; "close enough" when within 1 s), and decimal grind entry (e.g. 13.25).
+- Simpler shot list: icons show whether a recording is complete.
+- Messages always show in full (no more cut-off pop-ups).
+- Care jobs card and care reminders.
+- Meraki+ shot import and live feed (read-only).
+- Pending recipe changes that were stuck now clear by themselves.
 
 
 ## Contents
@@ -114,9 +114,13 @@ Recipes show their bean bag photos alongside the saved settings.
 - Browse totals by local calendar month and brand or roaster, including unknown brands.
 - Assign or correct brands for an individual shot, chosen shots, or a whole month. Whole-month assignment can include counted history no longer visible in the journal. Selected-shot assignment includes linked measured grinds. Keep existing labels by updating only unassigned records, or explicitly replace prior labels. This changes attribution without changing the recorded weights, counts, graphs, or bag dates.
 
+## Your Year to Date
+
+With 20 complete shots, open the recap from Tools year-round or from Shots December through January. It reads locally stored data and can share a PNG. The recap uses no network or machine commands.
+
 ## Care
 
-Care brings warm-up, backflush, descale and water together on one page.
+Care brings warm-up, backflush, water, steam wand soak, grinder cleaning and descale together on one page. The Care tab shows a dot when a reminder is due. Manual Care entries ask for confirmation, offer a five-second Undo, and can be moved to another job, edited or deleted from history using the visible ⋯ button. Machine-recorded events are read-only.
 
 - Follow brew boiler, group head and steam boiler temperatures. The last heat-up graph and time to Ready stay available after restart. Removing the tank mid-pour marks the shot or hot-water entry as interrupted and adds a Flow fault history entry.
 

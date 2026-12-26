@@ -18,7 +18,7 @@ final class BrandAssignmentController {
  private final BooleanSupplier locked;private final Executor worker;
  BrandAssignmentController(Activity owner,UsageTotals usage,Supplier<JSONArray> journal,BooleanSupplier locked,Executor worker){this.owner=owner;this.usage=usage;this.journal=journal;this.locked=locked;this.worker=worker;}
  private boolean ready(){if(locked.getAsBoolean()){message("Disconnect recording before assigning brands");return false;}return true;}
- private void message(String text){Toast.makeText(owner,text,Toast.LENGTH_LONG).show();}
+ private void message(String text){ReadableMessage.show(owner,text);}
  void month(YearMonth month,Runnable done){
   if(!ready())return;
   LightDialogs.builder(owner).setTitle("Assign brand")

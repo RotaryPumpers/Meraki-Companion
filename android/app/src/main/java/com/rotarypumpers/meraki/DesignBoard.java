@@ -21,9 +21,13 @@ final class DesignBoard extends FrameLayout {
  private record Placement(View view,int x,int y,int w,int h) {}
  private Placement flow;
  private int flowExtra,flowHeight,baseHeight;
+ private boolean compactFlow;
  // Only the dial-in card opts into this layout. Other screens retain the approved geometry.
  void flowSection(View view,int x,int y,int w,int originalHeight){
   flow=new Placement(view,x,y,w,originalHeight);addView(view);
+ }
+ void compactSection(View view,int x,int y,int w,int originalHeight){
+  compactFlow=true;flow=new Placement(view,x,y,w,originalHeight);if(view!=null)addView(view);
  }
  boolean hasFlow(){return flow!=null;}
  int flowExtra(){return flowExtra;}
@@ -144,10 +148,14 @@ final class DesignBoard extends FrameLayout {
   flowExtra=0;
   if(flow!=null){
    int fw=Math.round((flow.x+flow.w)*sx)-Math.round(flow.x*sx);
-   flow.view.measure(MeasureSpec.makeMeasureSpec(fw,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
    int slot=Math.round((flow.y+flow.h-40)*sy)-Math.round((flow.y-40)*sy);
-   flowHeight=Math.max(slot,flow.view.getMeasuredHeight());flowExtra=flowHeight-slot;
-   flow.view.measure(MeasureSpec.makeMeasureSpec(fw,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(flowHeight,MeasureSpec.EXACTLY));
+   if(flow.view==null)flowHeight=0;
+   else{
+    flow.view.measure(MeasureSpec.makeMeasureSpec(fw,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
+    flowHeight=compactFlow?flow.view.getMeasuredHeight():Math.max(slot,flow.view.getMeasuredHeight());
+    flow.view.measure(MeasureSpec.makeMeasureSpec(fw,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(flowHeight,MeasureSpec.EXACTLY));
+   }
+   flowExtra=flowHeight-slot;
   }
   for(Placement p:places){
    int l=Math.round(p.x*sx),r=Math.round((p.x+p.w)*sx);
@@ -160,6 +168,6 @@ final class DesignBoard extends FrameLayout {
   float sx=(r-l)/395f,sy=baseHeight/(float)(end-40);
   for(Placement p:places){int x=Math.round(p.x*sx),y=Math.round((p.y-40)*sy)+shift(p);
    p.view.layout(x,y,Math.round((p.x+p.w)*sx),Math.round((p.y+p.h-40)*sy)+shift(p));}
-  if(flow!=null){int x=Math.round(flow.x*sx),y=Math.round((flow.y-40)*sy);flow.view.layout(x,y,Math.round((flow.x+flow.w)*sx),y+flowHeight);}
+  if(flow!=null&&flow.view!=null){int x=Math.round(flow.x*sx),y=Math.round((flow.y-40)*sy);flow.view.layout(x,y,Math.round((flow.x+flow.w)*sx),y+flowHeight);}
  }
 }

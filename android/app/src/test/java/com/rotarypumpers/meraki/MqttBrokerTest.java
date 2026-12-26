@@ -8,27 +8,30 @@ import java.util.*;
 import java.util.concurrent.*;
 import static org.junit.Assert.*;
 
-/** Opt-in integration test against a real, authenticated Mosquitto process. */
+/** Integration test against a disposable embedded MQTT broker. */
 public class MqttBrokerTest {
     @Test public void tlsVerifiesBrokerHostname()throws Exception{
-        String port=System.getenv("MQTT_TEST_TLS_PORT"),trust=System.getenv("MQTT_TEST_TRUSTSTORE");
-        String user=System.getenv("MQTT_TEST_USER"),pass=System.getenv("MQTT_TEST_PASSWORD"),trustPass=System.getenv("MQTT_TEST_TRUSTSTORE_PASSWORD");
-        Assume.assumeNotNull(port,trust,user,pass,trustPass);
-        String loopback=java.net.InetAddress.getByAddress(new byte[]{127,0,0,1}).getHostAddress();
-        System.setProperty("javax.net.ssl.trustStore",trust);
-        System.setProperty("javax.net.ssl.trustStorePassword",trustPass);
-        MqttPublisher.test(new MqttSettings.Config("localhost",Integer.parseInt(port),user,pass,true));
-        try{MqttPublisher.test(new MqttSettings.Config(loopback,Integer.parseInt(port),user,pass,true));fail("wrong hostname accepted");}
-        catch(MqttException expected){}
+        try(EmbeddedMqttBroker.Tls tls=new EmbeddedMqttBroker.Tls();EmbeddedMqttBroker broker=new EmbeddedMqttBroker(tls.context.getServerSocketFactory())){
+            MqttPublisher.test(broker.publisher(true));
+            MerakiPlusFeed.Sink sink=new MerakiPlusFeed.Sink(){
+                public void shot(org.json.JSONObject record){}
+                public void live(String text){}
+                public void error(){throw new AssertionError("Unexpected feed error");}
+            };
+            MqttClient subscriber=MerakiPlusFeed.connect(new MerakiPlusFeedSettings.Config("localhost",broker.port(),EmbeddedMqttBroker.USER,EmbeddedMqttBroker.PASSWORD,true),sink);
+            MerakiPlusFeed.close(subscriber);
+            try{MerakiPlusFeed.close(MerakiPlusFeed.connect(new MerakiPlusFeedSettings.Config(broker.host(),broker.port(),EmbeddedMqttBroker.USER,EmbeddedMqttBroker.PASSWORD,true),sink));fail("feed accepted wrong hostname");}
+            catch(MqttException expected){}
+            try{MqttPublisher.test(new MqttSettings.Config(broker.host(),broker.port(),EmbeddedMqttBroker.USER,EmbeddedMqttBroker.PASSWORD,true));fail("wrong hostname accepted");}
+            catch(MqttException expected){}
+        }
     }
     @Test public void authenticatedDiscoveryAndReadOnlyState()throws Exception{
-        String port=System.getenv("MQTT_TEST_PORT");
-        String user=System.getenv("MQTT_TEST_USER"),pass=System.getenv("MQTT_TEST_PASSWORD");
-        Assume.assumeNotNull(port,user,pass);
-        String loopback=java.net.InetAddress.getByAddress(new byte[]{127,0,0,1}).getHostAddress();
-        MqttSettings.Config cfg=new MqttSettings.Config(loopback,Integer.parseInt(port),user,pass,false);
+      try(EmbeddedMqttBroker broker=new EmbeddedMqttBroker()){
+        MqttSettings.Config cfg=broker.publisher(false);
+        String user=cfg.user,pass=cfg.password;
         MqttPublisher.test(cfg);
-        try{MqttPublisher.test(new MqttSettings.Config(loopback,Integer.parseInt(port),user,UUID.randomUUID().toString(),false));fail("wrong password accepted");}
+        try{MqttPublisher.test(new MqttSettings.Config(cfg.host,cfg.port,user,UUID.randomUUID().toString(),false));fail("wrong password accepted");}
         catch(MqttException expected){}
         String id="a61a61a61a61a61a61a61a61a61a61a6",base=MqttProjection.base(id);
         MqttClient reader=new MqttClient(cfg.uri(),"reader-"+UUID.randomUUID(),new MemoryPersistence());
@@ -41,7 +44,6 @@ public class MqttBrokerTest {
             public void deliveryComplete(IMqttDeliveryToken t){}
             public void messageArrived(String topic,MqttMessage m){if(received.put(topic,new String(m.getPayload(),StandardCharsets.UTF_8))==null)latch.countDown();}
         });
-        Map<String,String> configs=MqttProjection.discovery(id);
         try{
             reader.connect(opts);reader.subscribe(new String[]{"homeassistant/sensor/companion_"+id+"/+/config",base+"/live",base+"/shot"});
             writer.connect(opts);
@@ -52,13 +54,10 @@ public class MqttBrokerTest {
             assertTrue("discovery and states received",latch.await(10,TimeUnit.SECONDS));
             assertEquals(12,received.size());
             for(String p:received.values())assertFalse(p.contains("command_topic"));
-            if("1".equals(System.getenv("MQTT_TEST_KEEP"))){
-                writer.publish(base+"/availability","online".getBytes(StandardCharsets.UTF_8),1,true);
-                writer.publish(base+"/live_availability","online".getBytes(StandardCharsets.UTF_8),1,true);
-            }
         }finally{
             if(writer.isConnected())writer.disconnect();writer.close();
             if(reader.isConnected())reader.disconnect();reader.close();
         }
+      }
     }
 }

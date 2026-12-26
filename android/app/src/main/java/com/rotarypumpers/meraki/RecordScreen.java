@@ -77,7 +77,7 @@ final class RecordScreen {
                     try{__activity.maintenance.logSession("group_flush",seconds,ml,Instant.parse(start.utc));}
                     catch(Exception e){throw new IllegalStateException("Group flush save failed",e);}
                 }
-                public void startSkipped(String reason){__activity.safeDiagnostic("brew_start_skipped",reason);__activity.runOnUiThread(()->{if(__activity.lastResult!=null)__activity.lastResult.setText(reason+". Recording stays connected for the next shot.");});}public void ground(GrindWorkflow.Result g){try{__activity.store.append("grinder-events.jsonl",JsonStore.grind(g));__activity.usage.grind(JsonStore.grind(g),recordingBag);recordScale.finished(g.settledDose);}catch(Exception e){throw new RuntimeException("Grind save failed",e);}}public void saved(Recorder.Shot s){try{JSONObject o=JsonStore.shot(s);ShotContext.attach(o,recordingRecipe,recordingBag,java.time.ZoneId.systemDefault());
+                public void startSkipped(String reason){__activity.safeDiagnostic("brew_start_skipped",reason);__activity.runOnUiThread(()->{if(__activity.lastResult!=null)__activity.lastResult.setText(reason+". Recording stays connected for the next shot.");});}public void ground(GrindWorkflow.Result g){try{__activity.store.append("grinder-events.jsonl",JsonStore.grind(g));__activity.usage.grind(JsonStore.grind(g),recordingBag);recordScale.finished(g.settledDose);}catch(Exception e){throw new RuntimeException("Grind save failed",e);}}public void saved(Recorder.Shot s){try{JSONObject o=JsonStore.shot(s);ShotContext.attach(o,RecordGrindEntry.attach(__activity,o,recordingRecipe),recordingBag,java.time.ZoneId.systemDefault());
                     // Recorder callbacks run on the recording worker. Persist before it exits,
                     // including abort() during Activity destruction.
                     __activity.addShot(o);
@@ -131,6 +131,9 @@ final class RecordScreen {
                         MqttPublisher.sample(s,mqttState,Double.isFinite(observedBrewStart)?Math.max(0,s.uptime-observedBrewStart):0);
                     }
                     final double observedGrindElapsed=recorder.grindElapsed(),observedSettledDose=recorder.settledDose(),observedBrewSeconds=recorder.stoppedSeconds();previousUptime[0]=s.uptime;final boolean steaming=s.registers[24]==1||(s.registers[33]&0x4000)!=0;final boolean steamPrompt=steamState.accept(s.uptime,steaming,GrindWorkflow.grinding(s)||s.active);final CupReminderState.Prompt cupPrompt=cupState.accept(recorder.state==Recorder.State.READY,GrindWorkflow.grinding(s),s.active);
+                    // Count only the existing SteamReminderState completion signal, independently of popup preferences.
+                    if(steamPrompt)try{__activity.maintenance.logSteamUse(Instant.parse(s.utc));}
+                    catch(Exception err){__activity.safeDiagnostic("steam_use_history_failed",err.toString());}
                     final RecordScaleState.Display scaleDisplay=recordScale.accept(s,recorder.state,steaming);
                     String state=(GrindWorkflow.grinding(s)?"GRINDING":recorder.state==Recorder.State.TARING?"WAITING FOR TARE":recorder.state.toString())+(recorder.hasGaps()?" · DATA GAP":"");
                     final Recorder.State frameState=recorder.state;

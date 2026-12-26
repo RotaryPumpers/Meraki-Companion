@@ -15,10 +15,11 @@ final class RecordDashboard {
   View cover(JSONObject recipe);
  }
  static final class Data {
-  String ghostLabel="",hint="",dialChange="";
-  boolean dialApply,dialUndo,dialHistorical;
+  String ghostLabel="",hint="";
+  boolean dialHistorical;
   String mode="offline",connection="Connect",message="",lastHeat="",quickText="",warning="",bagAge="";
   boolean delayed,connected,connecting,locked,canAdjust,apply,quickEnabled,motion,paired,stream,steamReminder,settled;
+  double enteredGrind=Double.NaN;
   double weight=Double.NaN,time=Double.NaN,target=Double.NaN,flow=Double.NaN,water=Double.NaN,boiler=Double.NaN;
   long sampleAt;
   Sample sample;JSONObject recipe,reference,last,saved;
@@ -31,7 +32,7 @@ final class RecordDashboard {
  private void act(String n,int i,JSONObject r){actions.action(n,i,r);}
  RecordDashboard(Activity a,LinearLayout root,Actions actions){this.a=a;this.root=root;this.actions=actions;}
  private String num(double n,int digits,String unit){return Double.isFinite(n)?String.format(Locale.US,"%."+digits+"f%s",n,unit):"—";}
- private String title(){return switch(d.mode){case "offline"->"Record";case "heat"->"Warming up";case "grind"->"Grinding";case "held"->"Ground";case "brew"->"Brewing";case "tare"->"Waiting for tare";case "drips"->"Final drips";case "saved"->d.saved!=null&&ShotDial.assess(d.saved,d.reference).title.equals("Short event saved")?"Short event saved":"Shot saved";default->"Ready";};}
+ private String title(){return switch(d.mode){case "offline"->"Record";case "heat"->"Warming up";case "grind"->"Grinding";case "held"->"Ground";case "brew"->"Brewing";case "tare"->"Waiting for tare";case "drips"->"Final drips";case "saved"->ShotStatus.savedTitle(d.saved);default->"Ready";};}
  private CharSequence big(double n,String unit){
   String v=num(n,1,"");android.text.SpannableString s=new android.text.SpannableString(v+unit);
   s.setSpan(new android.text.style.RelativeSizeSpan(.45f),v.length(),s.length(),0);
@@ -68,14 +69,15 @@ final class RecordDashboard {
  }
  private void recipe(){
   if(d.recipe==null){
-   b.card(9);ApprovedGeometry.Item g=b.g(9);b.txt("Choose a recipe",23,DesignBoard.GREEN,true,Gravity.CENTER,g.x()+12,g.y()+10,g.w()-24,50);
-   View hit=new View(a);hit.setOnClickListener(v->act("recipes",0,null));b.place(hit,g.x()+12,g.y()+10,g.w()-24,50);return;
+   b.card(9);ApprovedGeometry.Item g=b.g(9);b.txt("Choose a recipe",23,DesignBoard.GREEN,true,Gravity.CENTER,g.x()+12,g.y()+10,g.w()-24,32);
+   View hit=new View(a);hit.setOnClickListener(v->act("recipes",0,null));b.place(hit,g.x()+12,g.y()+10,g.w()-24,32);
+   TextView grind=b.text("Grind "+(Double.isFinite(d.enteredGrind)?GrindSteps.format(d.enteredGrind):"—")+" · Enter",16,DesignBoard.GREEN,true,Gravity.CENTER);grind.setOnClickListener(v->act("grind-entry",0,null));b.place(grind,g.x()+12,g.y()+45,g.w()-24,36);return;
   }
   JSONObject r=d.recipe;b.card(9);
   b.txt(r.optString("name"),23,DesignBoard.TEXT,true,Gravity.CENTER_VERTICAL,28,610,339,30);
   View photo=actions.cover(r);b.item(10,photo);
   String targets=RecipeCardLabels.doseYield(r)+" · "+RecipeCardLabels.tiles(r)[4]+" · grind "+RecipeCardLabels.tiles(r)[3];
-  b.txt(targets,16.5f,DesignBoard.TEXT,false,Gravity.CENTER_VERTICAL,80,646,286,25);
+  TextView grindTarget=b.text(targets,16.5f,DesignBoard.TEXT,false,Gravity.CENTER_VERTICAL);android.text.SpannableString editableTargets=new android.text.SpannableString(targets);editableTargets.setSpan(new android.text.style.UnderlineSpan(),targets.lastIndexOf("grind "),targets.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);grindTarget.setText(editableTargets);grindTarget.setContentDescription(targets+" · Edit grind setting");grindTarget.setOnClickListener(v->act("grind-entry",0,r));b.place(grindTarget,80,646,286,25);
   String bag="";String age=d.bagAge;
   b.txt(age.isEmpty()?bag:age,16.5f,DesignBoard.MUTED,false,Gravity.CENTER_VERTICAL,80,671,208,24);
   TextView change=b.text("Change",19,DesignBoard.GREEN,true,Gravity.RIGHT|Gravity.CENTER_VERTICAL);
@@ -91,7 +93,7 @@ final class RecordDashboard {
   ShotRingView before=ring;root.removeAllViews();ring=null;graph=null;number1=number2=caption1=caption2=heatMessage=null;values=new TextView[5];
   int scene=switch(d.mode){case "heat"->2;case "grind","held"->3;case "brew","tare","drips"->4;case "saved"->5;default->1;};
   b=new DesignBoard(a,scene,scene==3||scene==4?854:790);
-  if(scene==5&&(!d.hint.isEmpty()||d.dialApply||d.dialUndo)){
+  if(scene==5){
    ScrollView scroll=new ScrollView(a);scroll.setVerticalScrollBarEnabled(false);scroll.addView(b,new android.widget.FrameLayout.LayoutParams(-1,-2));root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
   }else root.addView(b,new LinearLayout.LayoutParams(-1,-1));
   b.header(title(),0,1,scene==1||scene==2||scene==5?2:-1,
@@ -125,16 +127,16 @@ final class RecordDashboard {
    if(scene==4)for(int i=0;i<3;i++)tile(8+i,new String[]{"Cup flow","Water in","Boiler"}[i],"—",0);
   }else{
    number(5,true,"","",CompanionPalette.WARNING);number(6,false,"","",CompanionPalette.ACCENT);
-   ShotDial.Verdict v=ShotDial.assess(d.saved,d.reference);
-   if(!d.hint.isEmpty()||d.dialApply||d.dialUndo){
-    b.flowSection(new DialHintCard(a,d.hint.isEmpty()?v.title:d.dialHistorical?"Dial-in history":"Dial-in hint",d.hint,d.dialChange,
-      d.dialApply?()->act("dial-apply",0,d.saved):null,d.dialUndo?()->act("dial-undo",0,d.saved):null,v.positive),14,385,367,65);
+   if(DialHintSettings.enabled(a)&&!d.hint.isEmpty()){
+    b.flowSection(new DialHintCard(a,d.dialHistorical?"Dial-in history":"Dial-in hint",d.hint,false),14,385,367,65);
    }else{
-    b.place(b.shape(v.positive?DesignBoard.GREEN:0xfff6e5d8,0,16),14,385,367,65);
-    b.txt((v.positive?"✓  ":"")+v.title,20,v.positive?Color.WHITE:CompanionPalette.WARNING,true,Gravity.CENTER_VERTICAL,28,389,339,28);
+    String status=ShotStatus.notice(d.saved);
+    // Short-event status is already the page title.
+    if(status.equals("Short event saved"))status="";
+    b.compactSection(status.isEmpty()?null:b.text(status,18,DesignBoard.MUTED,false,Gravity.CENTER_VERTICAL),14,385,367,65);
    }
    b.card(7);graph(8,DialGraphView.Mode.BREW,"Your shot",d.ghostLabel);
-   if(v.taste){
+   if(ShotStatus.canRate(d.saved)){
     b.label(9,"How did it taste?",18,DesignBoard.TEXT,true,Gravity.CENTER_VERTICAL);
     for(int i=0;i<3;i++){String taste=new String[]{"Sour","Balanced","Bitter"}[i];b.button(10+i,taste,true,()->{JSONObject s=withTaste(d.saved,taste);act("taste",0,s);});}
     b.button(13,d.saved!=null&&d.saved.optBoolean("favourite")?"★ Favourite":"☆ Favourite",false,()->act("favourite",0,d.saved));
@@ -155,17 +157,17 @@ final class RecordDashboard {
  }
  private JSONObject withTaste(JSONObject s,String taste){try{return new JSONObject(s.toString()).put("new_taste",taste);}catch(Exception e){return s;}}
  void render(Data data){
-  d=data;String k=d.ghostLabel+"|"+d.hint+"|"+d.dialChange+"|"+d.dialHistorical+"|"+d.dialApply+"|"+d.dialUndo+"|"+d.mode+"|"+d.connected+"|"+d.connecting+"|"+d.paired+"|"+d.delayed+"|"+d.connection+"|"+d.message+"|"+d.apply+"|"+d.warning+"|"+d.quickEnabled+"|"+d.quickText+"|"+(d.recipe==null?"":d.recipe.optString("id"))+"|"+Arrays.toString(d.quickValues)+"|"+(d.saved==null?"":d.saved.optString("start_utc")+d.saved.optString("taste")+d.saved.optBoolean("favourite"));
+  d=data;String k=DialHintSettings.enabled(a)+"|"+ShotStatus.notice(d.saved)+"|"+d.enteredGrind+"|"+d.ghostLabel+"|"+d.hint+"|"+d.dialHistorical+"|"+d.mode+"|"+d.connected+"|"+d.connecting+"|"+d.paired+"|"+d.delayed+"|"+d.connection+"|"+d.message+"|"+d.apply+"|"+d.warning+"|"+d.quickEnabled+"|"+d.quickText+"|"+(d.recipe==null?"":d.recipe.optString("id")+"/"+d.recipe.optString("grind"))+"|"+Arrays.toString(d.quickValues)+"|"+(d.saved==null?"":d.saved.optString("start_utc")+d.saved.optString("taste")+d.saved.optBoolean("favourite"));
   if(!key.equals(k)){key=k;rebuild();}
   if(ring==null)return;
   boolean grind=d.mode.equals("grind")||d.mode.equals("held"),heat=d.mode.equals("heat"),brew=Set.of("brew","drips","tare","saved").contains(d.mode);
-  double o=ShotDial.fraction(d.weight,d.target),i=ShotDial.fraction(d.time,ShotDial.timeScale(d.recipe));
-  double lo=ShotDial.window(d.recipe)?d.recipe.optDouble("time_s")/ShotDial.timeScale(d.recipe):0,hi=ShotDial.window(d.recipe)?1:0;
+  double o=ShotTargets.fraction(d.weight,d.target),i=ShotTargets.fraction(d.time,ShotTargets.timeScale(d.recipe));
+  double lo=ShotTargets.window(d.recipe)?d.recipe.optDouble("time_s")/ShotTargets.timeScale(d.recipe):0,hi=ShotTargets.window(d.recipe)?1:0;
   ShotRingView.Scene scene=heat?ShotRingView.Scene.HEAT:grind?ShotRingView.Scene.GRIND:brew?ShotRingView.Scene.BREW:d.mode.equals("offline")?ShotRingView.Scene.EMPTY:ShotRingView.Scene.READY;
   if(heat&&d.sample!=null){o=d.sample.registers[62]/100.;i=d.sample.registers[63]/100.;lo=hi=0;}
   ring.update(scene,o,i,lo,hi,d.stream,heat?num(d.time,0,""):"",heat?"seconds":"",d.motion);
   if(number1!=null){number1.setText(big(d.weight," g"));number2.setText(big(d.time," s"));
-   if(caption1!=null){caption1.setText("of "+num(d.target,0," g"));caption2.setText(grind?(d.mode.equals("held")?d.settled?"settled dose":"ground":"grinding"):ShotDial.window(d.recipe)?"aim "+RecipeCardLabels.tiles(d.recipe)[2]:"");}}
+   if(caption1!=null){caption1.setText("of "+num(d.target,0," g"));caption2.setText(grind?(d.mode.equals("held")?d.settled?"settled dose":"ground":"grinding"):ShotTargets.window(d.recipe)?"aim "+RecipeCardLabels.tiles(d.recipe)[2]:"");}}
   if(heat&&heatMessage!=null)heatMessage.setText(d.lastHeat);
   if(d.sample!=null&&b.scene<=2){int[] regs={41,42,47};for(int n=0;n<3;n++)if(values[n]!=null)values[n].setText(num(d.sample.registers[regs[n]]/10.,1,"°"));}
   if(b.scene==4){double[] stats={d.flow,d.water,d.boiler};String[] units={" g/s"," ml/s","°"};for(int n=0;n<3;n++)if(values[2+n]!=null)values[2+n].setText(num(stats[n],1,units[n]));}

@@ -66,7 +66,11 @@ final class SettingsScreen {
         sheet.row("Machine connection",connection,true,__activity::machineConnectionSettings);
         sheet.row("Share & sync","Visualizer, Beanconqueror, MerakiThing, forum",true,__activity::shareMenu);
         sheet.preferenceSwitch("Ghost shot",GhostSettings.enabled(__activity),on->{GhostSettings.set(__activity,on);__activity.dashboardRefKey="";__activity.recordReferenceKey="";__activity.show(true);GhostSettings.explainFirstEnable(__activity,on);});
+        sheet.preferenceSwitch("Show dial-in hints",DialHintSettings.enabled(__activity),on->{DialHintSettings.set(__activity,on);__activity.dashboardSavedFor=null;__activity.dashboardSavedHint="";DialInScreen.refreshDialScreen(__activity);});
+        sheet.footer("Suggestions after each shot for grind, dose and time.",MainActivity.MUTED,null);
+        sheet.row("Meraki+ feed (MQTT)",new MerakiPlusFeedSettings(__activity).enabled()?"Feed enabled":"Feed off",true,()->MerakiPlusFeedUi.settings(__activity));
         sheet.row("Home Assistant / MQTT",new MqttSettings(__activity).enabled()?"Sharing enabled":"Sharing off",true,()->__activity.startActivity(new Intent(__activity,MqttSettingsActivity.class)));
+        if(RecapScreen.eligible(__activity))sheet.row("Your Year to Date","",true,()->RecapScreen.open(__activity));
         sheet.row("Backup & restore","Back up or restore your journal",true,__activity::backupMenu);
         sheet.row("Help & updates","",true,__activity::helpMenu);
         sheet.row("Advanced","Testing and troubleshooting",true,__activity::advancedMenu);

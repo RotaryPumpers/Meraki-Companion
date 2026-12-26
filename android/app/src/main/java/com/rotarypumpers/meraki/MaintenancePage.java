@@ -46,54 +46,43 @@ final class MaintenancePage {
     MaintenancePage(Activity activity,MaintenanceStore store,UsageTotals usage,Runnable refresh,Runnable totalsAction){this.activity=activity;this.store=store;this.usage=usage;this.refresh=refresh;this.totalsAction=totalsAction;this.actions=new MaintenanceActions(this,activity,store,refresh);}
 
     void showApproved(LinearLayout body,Runnable settings) {
-        DesignBoard b=new DesignBoard(activity,9,790);
-        b.label(0,"Care",27,DesignBoard.TEXT,true,Gravity.CENTER_VERTICAL);
-        b.gear(1,settings);
+        CareJobsLayout ui=new CareJobsLayout(activity);
+        LinearLayout page=ui.column();page.setTag("care-content");page.setPadding(dp(14),dp(4),dp(14),dp(4));body.addView(page,-1,-2);
+        LinearLayout header=ui.row();page.addView(header,-1,dp(36));
+        header.addView(ui.text("Care",23,ui.ink,true),new LinearLayout.LayoutParams(0,-2,1));
+        android.widget.ImageButton gear=new android.widget.ImageButton(activity);gear.setImageResource(R.drawable.menu_gear);gear.setColorFilter(ui.green);gear.setBackgroundColor(android.graphics.Color.TRANSPARENT);gear.setContentDescription("App tools and settings");gear.setOnClickListener(v->settings.run());header.addView(gear,dp(36),dp(36));
         try {
-            JSONArray events=store.events();JSONObject profile=store.profile();
+            JSONArray events=store.events();JSONObject profile=store.profile();Instant now=Instant.now();
             UsageTotals.Summary totals=usage.summary();int back=0;double liters=0;
             for(int i=0;i<events.length();i++){JSONObject e=events.getJSONObject(i);if("backflush".equals(e.optString("kind")))back++;if("water".equals(e.optString("kind")))liters+=e.optDouble("amount_l");}
-            View strip=b.shape(DesignBoard.GREEN,0,18);b.place(strip,14,93,367,64);strip.setOnClickListener(v->totalsAction.run());strip.setContentDescription("Usage totals and monthly history");
+            LinearLayout strip=ui.row();strip.setTag("care-stats");strip.setPadding(dp(4),dp(4),dp(4),dp(4));strip.setBackground(ui.shape(ui.green,0,18));page.addView(strip,-1,-2);
             String[] nums={totals.shotCount,totals.groundWeight.replaceAll("0+ kg$"," kg").replace(". kg"," kg"),Integer.toString(back),formatLiters(liters)};
             String[] labels={"shots","ground","backflushes","water"};
-            for(int i=0;i<4;i++){int x=22+i*89;b.txt(nums[i],22,0xffffffff,true,Gravity.CENTER,x,98,84,28);b.txt(labels[i],16,0xffe9f2ec,false,Gravity.CENTER,x,127,84,23);}
-            b.card(2);b.txt("Warm-up",21,DesignBoard.TEXT,true,Gravity.CENTER_VERTICAL,28,171,145,32);
-            heatMessage=b.text("Ready was not observed",18,DesignBoard.GREEN,true,Gravity.RIGHT|Gravity.CENTER_VERTICAL);b.place(heatMessage,177,171,190,32);
-            warmGraph=new DialGraphView(activity);b.ring(3,warmGraph);
-            JSONObject last=latest(events,"backflush");int limit=storeProfileReminders().optInt("shots",60),count=-1;
-            String status="Not logged yet.";
-            if(last!=null){long days=Duration.between(Instant.parse(last.getString("utc")),Instant.now()).toDays();
-                JSONObject ledger=new JSONObject().put("brews",usage.currentBrews());
-                try{count=countShotsAfter(ledger,Instant.parse(last.getString("utc")));}catch(Exception ignored){}
-                long left=storeProfileReminders().optInt("days",30)-days;
-                status=days+" days ago. "+(left<=0||count>=limit?"Backflush is due.":count<0?"Due in "+left+" days.":"Due in "+(limit-count)+" shots or "+left+" days.");
-            }
-            b.card(4);b.ring(5,new LimitRing(activity,count,limit));
-            b.txt("Backflush",21,DesignBoard.TEXT,true,Gravity.CENTER_VERTICAL,128,345,239,29);
-            TextView statusText=b.text(status,16,DesignBoard.MUTED,false,Gravity.CENTER_VERTICAL);
-            statusText.setMaxLines(2);statusText.setSingleLine(false);b.place(statusText,128,377,239,61);
-            View log=b.button(6,"Log backflush",false,actions::markBackflush);log.setBackground(b.ui.shape(DesignBoard.GREEN,0,24));((TextView)log).setTextColor(0xffffffff);b.button(7,"History",false,()->actions.history("backflush"));
-            JSONObject descale=latest(events,"descale");b.card(8);b.txt("Descale",19,DesignBoard.TEXT,true,Gravity.CENTER_VERTICAL,28,513,152,26);
-            b.txt(descale==null?"Not logged yet.":java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy",Locale.getDefault()).withZone(ZoneId.systemDefault()).format(Instant.parse(descale.optString("utc"))),16,DesignBoard.MUTED,false,Gravity.CENTER_VERTICAL,28,539,152,30);
-            b.button(9,"Mark done",false,actions::markDescale);
-            View desc=b.findViewWithTag("approved:9:8");desc.setOnClickListener(v->actions.history("descale"));
-            b.card(10);b.txt("Water",19,DesignBoard.TEXT,true,Gravity.CENTER_VERTICAL,215,513,152,26);
-            JSONObject water=latest(events,"water");String info=water==null?MaintenanceActions.waterLabel(profile.optString("water")):formatLiters(water.optDouble("amount_l"))+", "+java.time.format.DateTimeFormatter.ofPattern("MMM d",Locale.getDefault()).withZone(ZoneId.systemDefault()).format(Instant.parse(water.optString("utc")));
-            b.txt(info,16,DesignBoard.MUTED,false,Gravity.CENTER_VERTICAL,215,539,152,30);
-            b.button(11,"Log water",false,()->actions.logWater(profile));b.findViewWithTag("approved:9:10").setOnClickListener(v->actions.editProfile(profile));
-            b.card(12);b.txt("Machine history",19,DesignBoard.TEXT,true,Gravity.CENTER_VERTICAL,28,637,339,32);
-            String[] kinds={"steam","hot_water","group_flush","no_water_flow"};
-            for(int i=0;i<4;i++){String k=kinds[i];b.button(13+i,new String[]{"Steam","Hot water","Flushes","Faults"}[i],false,()->actions.history(k));}
-        } catch(Exception e) {
-            b.txt("Care records are unavailable. Original files retained.",18,DesignBoard.MUTED,true,Gravity.CENTER,14,100,367,60);
-        }
-        body.addView(b,-1,dp(750));
-        try{double estimated=usage.estimatedWaterMl();if(estimated>0){TextView line=new TextView(activity);line.setText(String.format(Locale.US,"%.1f ml estimated water from hand-entered shots (yield only)",estimated));line.setTextColor(DesignBoard.MUTED);line.setPadding(dp(14),dp(8),dp(14),dp(8));body.addView(line);}}catch(Exception ignored){}
-        body.addView(button("My water",()->{try{actions.editProfile(store.profile());}catch(Exception ignored){}},false));
-        body.addView(button("Water history",()->actions.history("water"),false));
-        body.addView(button("Care help",()->LightDialogs.builder(activity).setTitle("Care help")
-          .setMessage("Run backflush on the machine before logging it. Follow Meraki’s instructions for descaling. Companion does not control Drain Mode or declare boilers safe to drain.")
-          .setPositiveButton("Close",null).show(),false));
+            for(int i=0;i<4;i++){LinearLayout cell=ui.column();cell.setGravity(Gravity.CENTER);strip.addView(cell,new LinearLayout.LayoutParams(0,-2,1));TextView n=ui.text(nums[i],17,0xffffffff,true),label=ui.text(labels[i],9,0xffe9f2ec,false);n.setGravity(Gravity.CENTER);label.setGravity(Gravity.CENTER);cell.addView(n,-1,-2);cell.addView(label,-1,-2);}
+            strip.setOnClickListener(v->totalsAction.run());strip.setContentDescription("Usage totals and monthly history");
+            LinearLayout warm=ui.card(page,"care-warm");LinearLayout warmTitle=ui.row();warm.addView(warmTitle,-1,-2);
+            TextView heading=ui.text("Warm-up",15,ui.ink,true);warmTitle.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
+            heatMessage=ui.text("Ready was not observed",12,ui.green,true);heatMessage.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);warmTitle.addView(heatMessage,new LinearLayout.LayoutParams(0,-2,1.3f));
+            warmGraph=new DialGraphView(activity);warm.addView(warmGraph,-1,dp(64));
+            JSONObject last=latest(events,"backflush");int limit=storeProfileReminders().optInt("shots",60),count=-1;String status="Not logged yet";
+            if(last!=null){long days=Math.max(0,Duration.between(Instant.parse(last.getString("utc")),now).toDays());try{count=countShotsAfter(new JSONObject().put("brews",usage.currentBrews()),Instant.parse(last.getString("utc")));}catch(Exception ignored){}
+                long left=storeProfileReminders().optInt("days",30)-days;status=days+" days ago · "+(left<=0||count>=limit?"due today":count<0?"due in "+left+" days":"due in "+(limit-count)+" shots");}
+            LinearLayout backCard=ui.card(page,"care-backflush");LinearLayout br=ui.row();backCard.addView(br,-1,-2);br.addView(new LimitRing(activity,count,limit),dp(56),dp(56));
+            LinearLayout words=ui.column();LinearLayout.LayoutParams w=new LinearLayout.LayoutParams(0,-2,1);w.leftMargin=dp(13);br.addView(words,w);words.addView(ui.text("Backflush",15,ui.ink,true),-1,-2);words.addView(ui.text(status,11,ui.muted,false),-1,-2);
+            LinearLayout buttons=ui.row();LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(4);backCard.addView(buttons,bp);
+            buttons.addView(ui.pill("Log backflush",true,actions::markBackflush),new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,-2,1);hp.leftMargin=dp(8);buttons.addView(ui.pill("History",false,()->actions.history("backflush")),hp);
+            LinearLayout jobs=ui.card(page,"care-jobs");TextView title=ui.text("Care jobs",15,ui.ink,true);jobs.addView(title,-1,-2);
+            title.setOnClickListener(v->LightDialogs.builder(activity).setTitle("Care jobs").setItems(new String[]{"My water","New water batch history","Care help"},(d,i)->{if(i==0)actions.editProfile(profile);else if(i==1)actions.history("water");else LightDialogs.builder(activity).setTitle("Care help").setMessage("Run backflush on the machine before logging it. Follow Meraki’s instructions for descaling. Companion does not control Drain Mode or declare boilers safe to drain.").setPositiveButton("Close",null).show();}).setNegativeButton("Cancel",null).show());
+            CareDue.Job water=CareDue.water(events,now),steam=CareDue.steam(events,now),grinder=CareDue.grinder(events,now);
+            ui.divider(jobs);ui.job(jobs,"New water batch",CareJobsLayout.status(water,CareDue.WATER_DAYS,false),CareJobsLayout.progress(water,CareDue.WATER_DAYS,false),water.due(),"Log water","water",()->actions.logWater(profile),()->actions.history("water"));
+            ui.divider(jobs);ui.job(jobs,"Steam wand soak",CareJobsLayout.status(steam,CareDue.STEAM_DAYS,true),CareJobsLayout.progress(steam,CareDue.STEAM_DAYS,true),steam.due(),"Done","steam",actions::markSteamWandSoak,()->actions.history("steam_wand_soak"));
+            ui.divider(jobs);ui.job(jobs,"Clean the grinder",CareJobsLayout.status(grinder,CareDue.GRINDER_DAYS,false),CareJobsLayout.progress(grinder,CareDue.GRINDER_DAYS,false),grinder.due(),"Done","grinder",actions::markGrinderClean,()->actions.history("grinder_clean"));
+            JSONObject descale=latest(events,"descale");ui.divider(jobs);ui.job(jobs,"Descale",descale==null?"Not logged yet":formatDate(descale.optString("utc")),0,false,"Done","descale",actions::markDescale,()->actions.history("descale"));
+            LinearLayout history=ui.card(page,"care-history");history.addView(ui.text("Machine history",15,ui.ink,true),-1,-2);LinearLayout historyRow=ui.row();history.addView(historyRow,-1,-2);
+            String[] kinds={"steam","hot_water","group_flush","no_water_flow"},names={"Steam","Hot water","Flushes","Faults"};
+            for(int i=0;i<4;i++){String k=kinds[i];TextView pill=ui.pill(names[i],false,()->actions.history(k));pill.setTextSize(10);pill.setPadding(dp(2),dp(2),dp(2),dp(2));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(i>0)lp.leftMargin=dp(4);historyRow.addView(pill,lp);}
+            double estimated=usage.estimatedWaterMl();if(estimated>0)strip.setContentDescription(String.format(Locale.US,"Usage totals and monthly history · %.1f ml estimated water from hand-entered shots (yield only)",estimated));
+        }catch(Exception e){page.addView(ui.text("Care records are unavailable. Original files retained.",16,ui.muted,true));}
     }
 
     void show(LinearLayout body){
@@ -111,9 +100,21 @@ final class MaintenancePage {
             LinearLayout left=new LinearLayout(activity),right=new LinearLayout(activity);left.setOrientation(LinearLayout.VERTICAL);right.setOrientation(LinearLayout.VERTICAL);
             if(two){pair.addView(left,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.leftMargin=dp(8);pair.addView(right,lp);}
             else {body.addView(left);body.addView(right);}
-            addDescale(left,events);addWater(right,events);addHealth(body);
+            addDescale(left,events);addWater(right,events);
+            LinearLayout cleaning=new LinearLayout(activity);
+            body.addView(cleaning);
+            LinearLayout grinderColumn=new LinearLayout(activity),steamColumn=new LinearLayout(activity);
+            grinderColumn.setOrientation(LinearLayout.VERTICAL);steamColumn.setOrientation(LinearLayout.VERTICAL);
+            cleaning.addView(grinderColumn,new LinearLayout.LayoutParams(0,-2,1));
+            LinearLayout.LayoutParams steamLp=new LinearLayout.LayoutParams(0,-2,1);steamLp.leftMargin=dp(8);cleaning.addView(steamColumn,steamLp);
+            CareDue.Job grinder=CareDue.grinder(events,Instant.now()),steam=CareDue.steam(events,Instant.now());
+            LinearLayout grinderCard=card(grinderColumn);heading(grinderCard,"Clean the grinder",grinder.status(CareDue.GRINDER_DAYS));
+            grinderCard.addView(button("Mark done",actions::markGrinderClean,false));
+            LinearLayout steamCard=card(steamColumn);heading(steamCard,"Soak the steam wand",steam.status(CareDue.STEAM_DAYS)+" · "+steam.uses()+" / 15 steam uses");
+            steamCard.addView(button("Mark done",actions::markSteamWandSoak,false));
+            addHealth(body);
             body.addView(button("Care help",()->LightDialogs.builder(activity).setTitle("Care help")
-             .setMessage("Run backflush on the machine before logging it. Follow Meraki’s instructions for descaling. Companion does not control Drain Mode or declare boilers safe to drain. Log water actually added. Scale estimates require water calibration.")
+             .setMessage("Run backflush on the machine before logging it. Follow Meraki’s instructions for descaling. Companion does not control Drain Mode or declare boilers safe to drain. Log each new water batch you mix or open. Scale estimates require water calibration.")
              .setPositiveButton("Close",null).show(),false));
         } catch(Exception e){
             LinearLayout card=card(body);
@@ -200,9 +201,10 @@ final class MaintenancePage {
         Object ppm=profile.opt("hardness_ppm");Object dh=profile.opt("hardness_dh");
         if(ppm instanceof Number)status.append(" · ").append(ppm).append(" ppm");else if(dh instanceof Number)status.append(" · ").append(dh).append(" °dH");
         JSONObject mostRecent=latest(events,"water");status.append(mostRecent==null?"\nNo batch logged yet.":"\nLast batch: "+formatDate(mostRecent.getString("utc")));
-        LinearLayout box=card(body);heading(box,"Water",status.toString());box.setOnClickListener(v->actions.editProfile(profile));
+        if(CareDue.water(events,Instant.now()).due())status.append("\nDue now");
+        LinearLayout box=card(body);heading(box,"New water batch",status.toString());box.setOnClickListener(v->actions.editProfile(profile));
         buttons(box,button("Log water",()->actions.logWater(profile),true),button("My water",()->actions.editProfile(profile),false));
-        box.addView(button("Water history",()->actions.history("water"),false));
+        box.addView(button("New water batch history",()->actions.history("water"),false));
     }
     private android.widget.TextView boilerReading;
     private TextView heatMessage;

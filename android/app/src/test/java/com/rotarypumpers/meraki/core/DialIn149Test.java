@@ -64,12 +64,12 @@ public class DialIn149Test {
   JSONObject s=shot("2026-12-20T12:00:00Z",28,"");
   s.getJSONObject("grind_workflow").put("settled_dose_g",18.4);
   DialIn.Advice a=DialIn.assess(s,new JSONArray());
-  assertEquals(17.8,a.after,.001);assertEquals("Apply · Dose 18.0 → 17.8 g",a.applyLabel());
+  assertEquals(17.8,a.after,.001);assertEquals("Dose 18.0 → 17.8 g",a.changeLabel());
   assertTrue(a.text.contains("18.4 g, target 18.0 g"));assertTrue(a.text.contains("17.8 g"));
   s.getJSONObject("grind_workflow").put("settled_dose_g",18);s.put("taste","Sour");
-  a=DialIn.assess(s,new JSONArray());assertEquals("Apply · Yield 36 → 38 g",a.applyLabel());assertTrue(a.text.contains("36.0 g"));assertTrue(a.text.contains("38 g"));
+  a=DialIn.assess(s,new JSONArray());assertEquals("Yield 36 → 38 g",a.changeLabel());assertTrue(a.text.contains("36.0 g"));assertTrue(a.text.contains("38 g"));
   JSONObject prior=shot("2026-12-19T12:00:00Z",28,"Sour");
   s.put("yield_target_g",38).put("settled_yield_g",38);
-  a=DialIn.assess(s,new JSONArray().put(prior).put(s));assertEquals("Apply · Temperature 90 → 91 °C",a.applyLabel());assertTrue(a.text.contains("90 °C"));assertTrue(a.text.contains("91 °C"));
+  a=DialIn.assess(s,new JSONArray().put(prior).put(s));assertEquals("Temperature 90 → 91 °C",a.changeLabel());assertTrue(a.text.contains("90 °C"));assertTrue(a.text.contains("91 °C"));
  }
 }

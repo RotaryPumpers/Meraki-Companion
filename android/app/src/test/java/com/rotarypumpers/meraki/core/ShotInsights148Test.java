@@ -26,14 +26,14 @@ public class ShotInsights148Test {
  }
  @Test public void hintDirectionsDoseRatioAndUncertainty()throws Exception{
   JSONObject fast=shot("2026-12-19T12:00:00Z",22);JSONArray empty=new JSONArray();
-  assertTrue(DialHints.suggest(fast,empty).contains("finer, 11"));
-  fast.put("duration_estimate_s",33);assertTrue(DialHints.suggest(fast,empty).contains("coarser, 13"));
-  fast.put("duration_estimate_s",28);assertTrue(DialHints.suggest(fast,empty).contains("On target"));
+  assertTrue(DialHints.suggest(fast,empty).contains("Set grinder from 12 to 11.75"));
+  fast.put("duration_estimate_s",33);assertTrue(DialHints.suggest(fast,empty).contains("Set grinder from 12 to 12.25"));
+  fast.put("duration_estimate_s",28);assertTrue(DialHints.suggest(fast,empty).contains("within the 25–30 s target"));
   fast.getJSONObject("grind_workflow").put("settled_dose_g",19.1);assertTrue(DialHints.suggest(fast,empty).contains("off target"));
   fast.put("complete",false);assertEquals("",DialHints.suggest(fast,empty));
   fast.put("complete",true).put("capture_quality","gapped");assertEquals("",DialHints.suggest(fast,empty));
   fast.put("capture_quality","complete").put("grind_setting",1).put("duration_estimate_s",22);fast.getJSONObject("grind_workflow").put("settled_dose_g",18);
-  assertFalse(DialHints.suggest(fast,empty).contains("finer, 0"));
+  assertFalse(DialHints.suggest(fast,empty).contains("Set grinder from 1 to 0"));
   fast.put("settled_yield_g",32);assertTrue(DialHints.suggest(fast,empty).contains("yield target"));
  }
  @Test public void temperaturesUseBrewWindowAndExportsDoNotMutateOriginal()throws Exception{

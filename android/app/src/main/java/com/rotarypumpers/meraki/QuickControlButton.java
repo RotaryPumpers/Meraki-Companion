@@ -12,8 +12,8 @@ import android.widget.TextView;
 
 /** Two independently measured lines inside a single accessible button. */
 final class QuickControlButton extends LinearLayout {
-    private final TextView label;
-    private final TextView value;
+    private TextView label;
+    private TextView value;
     private final int stroke;
     private Boolean changed;
 
@@ -33,8 +33,15 @@ final class QuickControlButton extends LinearLayout {
     }
 
     void design(float labelSize,float valueSize) {
-        DesignBoard.font((android.app.Activity)getContext(),label,labelSize,false,CompanionPalette.MUTED);
-        DesignBoard.font((android.app.Activity)getContext(),value,valueSize,true,CompanionPalette.TEXT);
+        String name=label.getText().toString(), current=value.getText().toString();
+        removeAllViews();
+        android.app.Activity activity=(android.app.Activity)getContext();
+        label=new DesignBoard.Fit(activity,name,labelSize,CompanionPalette.MUTED,false,Gravity.CENTER);
+        value=new DesignBoard.Fit(activity,current,valueSize,CompanionPalette.TEXT,true,Gravity.CENTER);
+        label.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        value.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        addView(label,new LayoutParams(LayoutParams.MATCH_PARENT,0,1));
+        addView(value,new LayoutParams(LayoutParams.MATCH_PARENT,0,1));
         setPadding(Math.round(getResources().getDisplayMetrics().density*4),0,Math.round(getResources().getDisplayMetrics().density*4),0);
     }
 
@@ -72,7 +79,7 @@ final class QuickControlButton extends LinearLayout {
     }
 
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
-        if (MeasureSpec.getMode(widthSpec) == MeasureSpec.EXACTLY) {
+        if (!(label instanceof DesignBoard.Fit) && MeasureSpec.getMode(widthSpec) == MeasureSpec.EXACTLY) {
             int available = MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
             if (available > 0) {
                 fitWidth(label, available);

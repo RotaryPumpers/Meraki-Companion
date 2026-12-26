@@ -33,8 +33,11 @@ final class MachineMaintenance {
   SecurePairing p=new SecureLinkCredentials(a).load();
   return new MachineMaintenanceTransport(p).request(op,f, n->progress("Sending machine package",n));
  }
+ static final String UPDATE_TITLE="Update Companion on the machine";
+ static final String UPDATE_DOWNLOAD="Downloading Companion for the machine";
+ static final String UPDATE_SCOPE="This updates only Companion's own service on your Meraki. It never changes Meraki's firmware. Removing Companion restores the original startup files.";
  private void ui(Runnable r){a.runOnUiThread(()->{if(!a.isFinishing()&&!a.isDestroyed())r.run();});}
- private void message(String s){ui(()->LightDialogs.builder(a).setTitle("Machine software").setMessage(s).setPositiveButton("Close",null).show());}
+ private void message(String s){ui(()->LightDialogs.builder(a).setTitle("Companion on the machine").setMessage(s).setPositiveButton("Close",null).show());}
  void check(){
   new Thread(()->{
    try{
@@ -44,17 +47,17 @@ final class MachineMaintenance {
     try{Release r=latest();availability=compare(r.version,v)>0?"Update available":"Up to date";}
     catch(Exception unavailable){availability="Release status unavailable";}
     summary=v+" · "+availability;
-    ui(()->LightDialogs.builder(a).setTitle("Machine software").setMessage(summary+"\nFree space: "+j.optLong("free_bytes")/1048576+" MB")
-      .setNegativeButton("Close",null).setPositiveButton("Update machine software",(d,w)->choose()).show());
+    ui(()->LightDialogs.builder(a).setTitle("Companion on the machine").setMessage(summary+"\nFree space: "+j.optLong("free_bytes")/1048576+" MB")
+      .setNegativeButton("Close",null).setPositiveButton(UPDATE_TITLE,(d,w)->choose()).show());
    }catch(Exception e){summary="Maintenance unavailable";message("Install beta-0.3.0 once with the setup kit to enable updates from the app. Check pairing and the home Wi-Fi if it is already installed.");}
   },"machine-status").start();
  }
  void choose(){
   new Thread(()->{
    try{
-    progress("Downloading machine software",0); File f=downloadLatest();String v=MachinePackageVerifier.verify(f); endProgress();
+    progress(UPDATE_DOWNLOAD,0); File f=downloadLatest();String v=MachinePackageVerifier.verify(f); endProgress();
     confirmUpdate(f,v);
-   }catch(Exception e){endProgress();ui(()->LightDialogs.builder(a).setTitle("Update machine software").setMessage("No verified release is available. For a private test, select a signed machine package.")
+   }catch(Exception e){endProgress();ui(()->LightDialogs.builder(a).setTitle(UPDATE_TITLE).setMessage("No verified release is available. For a private test, select a signed machine package.")
     .setNegativeButton("Cancel",null).setPositiveButton("Select package",(d,w)->pick()).show());}
   },"machine-download").start();
  }
@@ -69,8 +72,8 @@ final class MachineMaintenance {
   },"machine-verify").start();
  }
  private void confirmUpdate(File f,String v){
-  ui(()->LightDialogs.builder(a).setTitle("Update machine software?")
-   .setMessage("Verified "+v+". Keep the machine idle. Companion will reconnect after the update and check the result.")
+  ui(()->LightDialogs.builder(a).setTitle(UPDATE_TITLE+"?")
+   .setMessage(UPDATE_SCOPE+"\n\nVerified "+v+". Keep the machine idle. Companion will reconnect after the update and check the result.")
    .setNegativeButton("Cancel",(d,w)->f.delete()).setPositiveButton("Update",(d,w)->
     a.prepareMachineMaintenance(()->performUpdate(f),reason->{f.delete();message(reason);})).show());
  }
@@ -108,9 +111,9 @@ final class MachineMaintenance {
       }
      }catch(Exception restarting){/* Reconnect for status only. */}
     }
-    endProgress();message("Update result is unconfirmed. Keep the backup and check Machine software before trying again.");
+    endProgress();message("Update result is unconfirmed. Keep the backup and check Companion on the machine before trying again.");
    }catch(Exception e){
-    endProgress();message(sent?"Connection ended before the update result was confirmed. Keep the backup and check Machine software before retrying.":"Update stopped before sending: "+e.getMessage());
+    endProgress();message(sent?"Connection ended before the update result was confirmed. Keep the backup and check Companion on the machine before retrying.":"Update stopped before sending: "+e.getMessage());
    }finally{if(f!=null)f.delete();a.runOnUiThread(a::finishMachineMaintenance);}
   },"machine-maintenance").start();
  }
@@ -159,7 +162,7 @@ final class MachineMaintenance {
   File f=File.createTempFile("rp-machine-",".zip",a.getCacheDir());
   try{c=open(r.url);long length=c.getContentLengthLong(),total=0;MessageDigest h=MessageDigest.getInstance("SHA-256");
    try(InputStream in=c.getInputStream();OutputStream out=new FileOutputStream(f)){
-    byte[] b=new byte[32768];int n;while((n=in.read(b))!=-1){total+=n;if(total>110L*1024*1024)throw new IOException("Package too large");h.update(b,0,n);out.write(b,0,n);if(length>0)progress("Downloading machine software",(int)(100*total/length));}
+    byte[] b=new byte[32768];int n;while((n=in.read(b))!=-1){total+=n;if(total>110L*1024*1024)throw new IOException("Package too large");h.update(b,0,n);out.write(b,0,n);if(length>0)progress(UPDATE_DOWNLOAD,(int)(100*total/length));}
    }finally{c.disconnect();}
    StringBuilder hex=new StringBuilder();for(byte b:h.digest())hex.append(String.format(Locale.US,"%02x",b&255));
    if(!hex.toString().equals(expected))throw new IOException("Release checksum mismatch");return f;

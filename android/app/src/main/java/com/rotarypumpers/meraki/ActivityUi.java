@@ -33,7 +33,7 @@ final class ActivityUi {
         LinearLayout shell=new LinearLayout(__activity);shell.setOrientation(LinearLayout.VERTICAL);shell.setBackgroundColor(com.rotarypumpers.meraki.MainActivity.BG);
         shell.setOnApplyWindowInsetsListener((v,insets)->{shell.setPadding(0,insets.getSystemWindowInsetTop(),0,insets.getSystemWindowInsetBottom());return insets;});
         __activity.body=new LinearLayout(__activity);__activity.body.setOrientation(LinearLayout.VERTICAL);
-        __activity.dashboard=null;__activity.recordNav=null;__activity.recordTabs=null;if(page!=0)__activity.dashboardSaved=null;
+        __activity.plusLive=null;__activity.dashboard=null;__activity.recordNav=null;__activity.recordTabs=null;if(page!=0)__activity.dashboardSaved=null;
         ScrollView scroll;
         if(page==0){
             shell.addView(__activity.body,new LinearLayout.LayoutParams(-1,0,1));__activity.setContentView(shell);
@@ -47,9 +47,18 @@ final class ActivityUi {
         }else{
             scroll=new ScrollView(__activity);scroll.setVerticalScrollBarEnabled(false);scroll.setFillViewport(true);
             if(page==1)scroll.setOnScrollChangeListener((View v,int x,int y,int oldX,int oldY)->__activity.journalScrollY=y);
-            scroll.addView(__activity.body);shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));__activity.setContentView(shell);
+            scroll.addView(__activity.body);
+            if(page==1){
+                FrameLayout frame=new FrameLayout(__activity);frame.addView(scroll,new FrameLayout.LayoutParams(-1,-1));shell.addView(frame,new LinearLayout.LayoutParams(-1,0,1));
+                // Keep the journal viewport clear of the floating button at every scroll position.
+                scroll.setPadding(0,0,0,__activity.dp(88));scroll.setClipToPadding(true);
+                TextView add=new TextView(__activity);add.setText("+");add.setTextSize(32);add.setTextColor(Color.WHITE);add.setGravity(Gravity.CENTER);add.setContentDescription("Add shot");add.setTag("add-shot-fab");add.setBackground(new RedesignUi(__activity).shape(CompanionPalette.DARK_GREEN,0,28));add.setOnClickListener(v->ManualShotsScreen.edit(__activity,null));add.setFocusable(true);
+                FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(__activity.dp(56),__activity.dp(56),Gravity.BOTTOM|Gravity.END);pos.setMargins(0,0,__activity.dp(16),__activity.dp(16));frame.addView(add,pos);
+            }else shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+            __activity.setContentView(shell);
             ApprovedPages pages=__activity.approvedPages();
             if(page==1){
+                RecapScreen.addInvitation(__activity,__activity.body);
                 DesignBoard board=pages.shots(__activity.shots,__activity.selectedRecipe,__activity.journalFilter,__activity.journalOldest,__activity.journalQuery,__activity.journalLimit);__activity.body.addView(board,-1,board.hasFlow()?-2:__activity.dp(board.end-40));
                 if(JournalBrowse.select(__activity.shots,__activity.journalQuery,__activity.journalFilter,__activity.journalOldest).length()>__activity.journalLimit){
                     LinearLayout more=new LinearLayout(__activity);more.setOrientation(LinearLayout.VERTICAL);more.setPadding(__activity.dp(14),0,__activity.dp(14),__activity.dp(12));__activity.body.addView(more);
@@ -60,13 +69,13 @@ final class ActivityUi {
                 try{
                     JSONArray all=__activity.recipes.load();List<JSONObject> list=new ArrayList<>();JSONObject featured=null;
                     for(int i=0;i<all.length();i++){JSONObject r=all.getJSONObject(i);
-                        if(!(r.optString("name")+" "+r.optString("notes")).toLowerCase(Locale.ROOT).contains(__activity.recipeQuery.toLowerCase(Locale.ROOT)))continue;
+                        if(!(r.optString("name")+" "+r.optString("notes")+" "+r.optString("group")+" "+RecipeOrganization.tags(r)).toLowerCase(Locale.ROOT).contains(__activity.recipeQuery.toLowerCase(Locale.ROOT)))continue;
                         list.add(r);if(r.optString("id").equals(__activity.viewingRecipe))featured=r;}
                     if(featured==null&&__activity.selectedRecipe!=null)for(JSONObject r:list)if(r.optString("id").equals(__activity.selectedRecipe.optString("id")))featured=r;
                     if(featured==null&&!list.isEmpty())featured=list.get(0);
                     JSONObject shot=DialInScreen.latestForRecipe(__activity.shots,featured);
                     DialIn.Advice advice=shot==null?null:__activity.dialAdvice(shot);
-                    DesignBoard board=pages.recipes(list,featured,__activity.selectedRecipe,shot,advice,DialInScreen.canOfferApply(__activity,shot));__activity.body.addView(board,-1,board.hasFlow()?-2:__activity.dp(board.end-40));
+                    DesignBoard board=pages.recipes(list,featured,__activity.selectedRecipe,shot,advice,DialInScreen.isCurrentHint(__activity,shot));__activity.body.addView(board,-1,board.hasFlow()?-2:__activity.dp(board.end-40));new RecipeOrganizationUi(__activity).add(__activity.body,list,featured,__activity.selectedRecipe);
                 }catch(Exception e){__activity.toast("Recipes could not be read");}
             }else if(page==4){
                 __activity.healthPage=new MaintenancePage(__activity,__activity.maintenance,__activity.usage,__activity::showMaintenance,()->{try{__activity.showUsageTotals(__activity.usage.summary());}catch(Exception e){__activity.toast("Totals unavailable");}});
@@ -109,7 +118,8 @@ final class ActivityUi {
             boolean selected=pages[n]==page;LinearLayout tab=new LinearLayout(__activity);tab.setOrientation(LinearLayout.VERTICAL);tab.setGravity(Gravity.CENTER);
             tab.setBackground(new RedesignUi(__activity).shape(selected?0xffdcece3:Color.TRANSPARENT,0,12));
             ImageView icon=new ImageView(__activity);icon.setImageResource(icons[n]);icon.setColorFilter(selected?CompanionPalette.DARK_GREEN:CompanionPalette.MUTED);
-            tab.addView(icon,__activity.dp(20),__activity.dp(20));
+            if(n==3)tab.addView(new CareTabBadge(__activity,tab,icon),__activity.dp(20),__activity.dp(20));
+            else tab.addView(icon,__activity.dp(20),__activity.dp(20));
             tab.addView(new DesignBoard.Fit(__activity,labels[n],17,selected?CompanionPalette.DARK_GREEN:CompanionPalette.MUTED,selected,Gravity.CENTER),-1,__activity.dp(25));
             final Runnable action=callbacks[n];tab.setOnClickListener(v->action.run());tab.setSelected(selected);
             nav.addView(tab,new LinearLayout.LayoutParams(0,-1,1));
@@ -191,7 +201,7 @@ final class ActivityUi {
                     case "filter-0":case "filter-1":case "filter-2":
                         __activity.journalFilter=action.charAt(7)-'0';__activity.journalLimit=30;__activity.journalScrollY=0;__activity.show(true);break;
                     case "details":__activity.showShotDetails(r);break;
-                    case "dial-apply":__activity.dialApply(r);break;
+
                     case "replay":__activity.openReplay(r);break;
                     case "favourite":__activity.detailFavourite(r.optString("start_utc"));break;
                     case "compare":__activity.chooseComparison(r);break;

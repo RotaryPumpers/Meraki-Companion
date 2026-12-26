@@ -27,6 +27,7 @@ final class GhostChoice {
  }
  static void choose(MainActivity a,JSONObject shot){
   if(ShotDoseManual(shot))return;
+  if(MerakiPlusImport.isPlus(shot)&&!GhostShot.drawable(shot)){a.toast("This Meraki+ shot has no curve to use as a ghost");return;}
   try{
    JSONArray list=a.recipes.load();if(list.length()==0){a.toast("Create a recipe before choosing its ghost");return;}
    String id=shot.optString("start_utc");JSONObject attached=shot.optJSONObject("recipe");

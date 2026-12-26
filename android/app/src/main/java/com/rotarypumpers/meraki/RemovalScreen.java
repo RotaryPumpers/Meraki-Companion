@@ -151,7 +151,7 @@ final class RemovalScreen {
    c.addView(text("Progress and any verified backup are retained. Resume from Machine connection after resolving the issue.",15,CompanionPalette.MUTED));
    button(c,"Copy details",false,()->{
     ClipboardManager cm=(ClipboardManager)a.getSystemService(Context.CLIPBOARD_SERVICE);
-    cm.setPrimaryClip(ClipData.newPlainText("Removal details",detail));Toast.makeText(a,"Details copied",Toast.LENGTH_SHORT).show();
+    cm.setPrimaryClip(ClipData.newPlainText("Removal details",detail));ReadableMessage.show(a,"Details copied");
    });
   }
   button(c,"Close",true,()->dialog.dismiss());

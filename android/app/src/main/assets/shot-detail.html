@@ -15,7 +15,6 @@ html,body{background:#f6f8f6!important}body{padding:0!important;margin:0!importa
 <section class="card coffee"><svg class="bean" viewBox="0 0 40 48" aria-hidden="true"><defs><linearGradient id="beanFill" x1="0" x2="1"><stop stop-color="#966B2B"/><stop offset="1" stop-color="#966B2B"/></linearGradient></defs><ellipse cx="20" cy="24" rx="15" ry="21" transform="rotate(28 20 24)" fill="url(#beanFill)"/><path d="M28 5c-16 8-3 21-19 35" stroke="#966B2B" stroke-width="2.5" fill="none"/></svg><div class="coffee-text"><h3 id="coffee"></h3><p class="muted date" id="date"></p></div><button id="favourite" class="star" aria-label="Toggle favourite">☆</button></section>
 <section class="card metrics" id="metrics"><div class="metric"><div class="value" id="yield"></div><div class="metric-label">Yield</div></div><div class="metric"><div class="value" id="duration"></div><div class="metric-label">Brew time</div></div><div class="metric"><div class="value" id="dose"></div><div class="metric-label" id="doseLabel">Dose</div></div><div class="metric"><div class="value" id="ratio"></div><div class="metric-label">Ratio</div></div></section>
 <section class="card"><h3>Shot info</h3>
-<div class="info-row" id="dialHintRow"><span>Dial-in hint</span><strong id="dialHint"></strong></div>
 <div class="info-row" id="boilerRow"><span>Brew boiler</span><strong id="boilerSummary"></strong></div>
 <div class="info-row" id="groupRow"><span>Group head</span><strong id="groupSummary"></strong></div>
 <div class="info-row"><span>Dose source</span><strong id="doseContext"></strong></div>
@@ -25,7 +24,7 @@ html,body{background:#f6f8f6!important}body{padding:0!important;margin:0!importa
 <div class="info-row"><span>Grind time</span><strong id="grindTime"></strong></div>
 <div class="info-row"><span>First drip</span><strong id="firstDrip"></strong></div>
 <div class="info-row"><span>Boiler at start</span><strong id="boilerStart"></strong></div>
-<div class="info-row"><span>Water in</span><strong id="waterIn"></strong></div>
+<div class="info-row" id="waterInRow"><span>Water in</span><span style="text-align:right"><strong id="waterIn"></strong><small id="waterInNote" class="muted" style="display:block"></small></span></div>
 </section>
 <section class="card chart-card"><div class="chart-heading"><h3 id="chartTitle">Shot curve</h3><div class="tabs" role="tablist" aria-label="Chart type"><button class="on" data-mode="weight" role="tab" aria-selected="true">Weight</button><button data-mode="flow" role="tab" aria-selected="false">Cup flow</button><button data-mode="inlet" role="tab" aria-selected="false">Water flow</button></div></div><p class="caption" id="preInfusion" style="margin:4px 0;color:#90B7A2"></p><svg class="plot" id="plot" role="img" aria-label="Shot curve"></svg><div id="flowLegend" class="flow-legend" hidden><span><i class="swatch"></i>This shot</span><span id="refLegend"><i class="swatch ref"></i>Ghost reference</span></div><p class="caption" id="ghostCaption"></p><p class="caption" id="caption"></p><p class="caption" id="pressureContext"></p><p class="warning" id="warning" hidden>Data gaps are marked in amber; missing readings are not reconstructed.</p>
 <p class="warning" id="tankInterrupted" hidden>Tank removed · shot stopped</p><p class="warning" id="machineError" hidden></p><p class="warning" id="flowFault" hidden>No water flow. Check the tank is seated and full. If it keeps happening, the pump may not be running; contact support or a technician.</p><div class="average"><h3>Average cup flow</h3><p class="big" id="average"></p><p class="muted" id="flowBasis"></p></div>
@@ -49,7 +48,7 @@ $('machineError').textContent=D.machineError||''; $('machineError').hidden=!D.ma
 $('flowFault').hidden=!D.flowFault; $('tankInterrupted').hidden=!D.tankInterrupted;
 $('pumpOption').hidden=!D.pump.some(p=>Number.isFinite(p[1]));
 $('pumpToggle').onchange=draw;
-$('waterIn').textContent=D.waterIn;
+$('waterIn').textContent=D.waterIn||''; $('waterInNote').textContent=D.waterInNote||''; $('waterInRow').hidden=!D.waterIn; $('waterInRow').style.display=D.waterIn?'':'none';
 function favorite(){ $('favourite').textContent=D.favourite?'★':'☆';$('favourite').setAttribute('aria-pressed',String(D.favourite));}favorite();$('favourite').onclick=()=>action('favourite');window.favoriteSaved=value=>{D.favourite=value;favorite();};
 $('refCount').textContent=D.referenceCount?'Same recipe · '+D.referenceCount+(D.referenceCount===1?' shot':' shots'):'Favourite a shot to build your reference';
 if(D.referenceCount>0){
@@ -67,7 +66,7 @@ $('noteToggle').onclick=()=>{$('notes').hidden=!$('notes').hidden;$('save').hidd
 $('save').hidden=$('notes').hidden;
 $('save').onclick=()=>{if(window.Companion)Companion.save(taste,$('notes').value);else window.savedPreview={taste,notes:$('notes').value};};window.noteSaved=message=>{$('saveMessage').hidden=false;$('saveMessage').textContent=message;};
 $('preInfusion').textContent=D.preInfusionLabel||'Pre-infusion not recorded';$('pressureContext').textContent=D.pressureContext;
-for(const [key,row] of [['dialHint','dialHintRow'],['boilerSummary','boilerRow'],['groupSummary','groupRow']]){$(key).textContent=D[key]||'';$(row).hidden=!D[key];}
+for(const [key,row] of [['boilerSummary','boilerRow'],['groupSummary','groupRow']]){$(key).textContent=D[key]||'';$(row).hidden=!D[key];}
 $('ghostCaption').textContent=D.ghostLabel||'';
 $('flowBasis').textContent=D.stopWeight+' at brew stop · '+D.duration;for(const key of ['doseContext','roastAge','brand','timeWindow']){const field=$(key);field.textContent=D[key]||'';field.parentElement.hidden=!D[key];}
 const NS='http://www.w3.org/2000/svg';function svg(tag,attributes,text){const e=document.createElementNS(NS,tag);for(const [k,v]of Object.entries(attributes))e.setAttribute(k,v);if(text!==undefined)e.textContent=text;return e;}

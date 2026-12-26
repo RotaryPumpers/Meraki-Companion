@@ -59,7 +59,7 @@ final class ShotsScreen {
             JSONObject ref=__activity.previewMode&&__activity.shots.length()>0?__activity.shots.optJSONObject(0):ghost==null?null:ghost.shot;
             final String ghostLabel=ghost==null?(ref==null&&GhostSettings.enabled(__activity)?GhostSettings.NO_GHOST:""):ghost.label;
             final int[] boardHeight={__activity.dp(800)};
-            DesignBoard board=__activity.approvedPages().details(s,ref,ghostLabel,__activity.shots,__activity.dialAdvice(s),DialInScreen.canOfferApply(__activity,s));
+            DesignBoard board=__activity.approvedPages().details(s,ref,ghostLabel,__activity.shots,__activity.dialAdvice(s),DialInScreen.isCurrentHint(__activity,s));
             content.addView(board,-1,board.hasFlow()?-2:boardHeight[0]);
             LinearLayout dialPanel=new LinearLayout(__activity);dialPanel.setOrientation(LinearLayout.VERTICAL);
             content.addView(dialPanel,-1,-2);
@@ -78,7 +78,7 @@ final class ShotsScreen {
                         web.evaluateJavascript("window.tasteSaved("+JSONObject.quote(chosen.equals(taste)?"":taste)+")",null);
                         JSONObject updated=__activity.currentShot(id,s);
                         content.removeViewAt(0);
-                        DesignBoard revised=__activity.approvedPages().details(updated,ref,ghostLabel,__activity.shots,__activity.dialAdvice(updated),DialInScreen.canOfferApply(__activity,updated));
+                        DesignBoard revised=__activity.approvedPages().details(updated,ref,ghostLabel,__activity.shots,__activity.dialAdvice(updated),DialInScreen.isCurrentHint(__activity,updated));
                         content.addView(revised,0,new LinearLayout.LayoutParams(-1,revised.hasFlow()?-2:boardHeight[0]));
                         __activity.renderDialPanel(dialPanel,updated);
                         if(ShotDose.isEntered(updated))dialPanel.addView(__activity.text(JournalBrowse.doseAndRatio(updated),16,MainActivity.FG));
@@ -139,14 +139,14 @@ final class ShotsScreen {
 
     static void renderJournal(MainActivity __activity, LinearLayout results) {
         results.removeAllViews();RedesignUi ui=new RedesignUi(__activity);
-        List<JSONObject> dial=ShotDial.dialingIn(__activity.selectedRecipe,__activity.shots);
+        List<JSONObject> dial=ShotTargets.dialingIn(__activity.selectedRecipe,__activity.shots);
         if(dial.size()>=3){
             LinearLayout box=ui.card(results);LinearLayout dialHeader=ui.row();box.addView(dialHeader);ui.weight(dialHeader,ui.label("Dialing in",16,com.rotarypumpers.meraki.MainActivity.FG,true),0);dialHeader.addView(ui.label(__activity.selectedRecipe.optString("name"),13,com.rotarypumpers.meraki.MainActivity.MUTED,false));
             box.addView(new DialingInView(__activity,__activity.selectedRecipe,__activity.shots),-1,__activity.dp(130));
             box.addView(ui.label("Green band: your recipe time window",13,com.rotarypumpers.meraki.MainActivity.SAGE,false));
         }
         JSONArray visible=JournalBrowse.select(__activity.shots,__activity.journalQuery,__activity.journalFilter,__activity.journalOldest);
-        if(visible.length()==0)results.addView(ui.label(__activity.shots.length()==0?"Your saved shots will appear here after recording.":"No matching shots. Try another search or clear the filter.",15,com.rotarypumpers.meraki.MainActivity.MUTED,false));
+        if(visible.length()==0)results.addView(ui.label(__activity.shots.length()==0?"Your saved shots will appear here after recording.":"No matching shots. Change the search or clear the filter.",15,com.rotarypumpers.meraki.MainActivity.MUTED,false));
         String day="";
         for(int i=0;i<Math.min(visible.length(),__activity.journalLimit);i++){
             JSONObject shot=visible.optJSONObject(i);String next=__activity.journalDay(shot.optString("start_utc"));
@@ -156,8 +156,10 @@ final class ShotsScreen {
             LinearLayout words=ui.column();ui.weight(row,words,10);
             words.addView(ui.label(JournalBrowse.name(shot)+(shot.optBoolean("favourite")?"  ★":""),16,com.rotarypumpers.meraki.MainActivity.FG,true));
             String stamp=JournalBrowse.localTime(shot.optString("start_utc"));if(next.equals("Today")||next.equals("Yesterday"))stamp=stamp.substring(stamp.lastIndexOf(" · ")+3);words.addView(ui.label(stamp,13,com.rotarypumpers.meraki.MainActivity.MUTED,false));
-            ShotDial.Verdict v=ShotDial.assess(shot,RecordPresentation.reference(shot.optJSONObject("recipe"),null,__activity.shots));
-            if(v.positive||!v.title.equals("Shot saved"))words.addView(ui.label(v.positive?"On target":v.title,13,v.positive?CompanionPalette.ACCENT:CompanionPalette.WARNING,true));
+            String status=ShotStatus.journalLabel(shot);
+            if(ShotDose.manual(shot))status="Entered by hand · "+status;
+            else if(MerakiPlusImport.isPlus(shot))status="Meraki+ · "+status;
+            words.addView(ui.label(status,13,ShotStatus.complete(shot)?CompanionPalette.MUTED:CompanionPalette.WARNING,false));
             String quality=JournalBrowse.quality(shot);if(!quality.equals("Complete"))words.addView(ui.label(quality+" · "+MachineError.history(shot),12,CompanionPalette.WARNING,false));
             LinearLayout values=ui.column();row.addView(values);double y=shot.optDouble("settled_yield_g",Double.NaN),t=shot.optDouble("duration_estimate_s",Double.NaN);
             values.addView(ui.label(Double.isFinite(y)?String.format(Locale.US,"%.1f g",y):"—",19,com.rotarypumpers.meraki.MainActivity.FG,true));

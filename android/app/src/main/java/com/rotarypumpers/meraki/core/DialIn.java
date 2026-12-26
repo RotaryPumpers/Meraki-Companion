@@ -21,7 +21,6 @@ public final class DialIn {
   public String changeLabel(){if(field==null)return "";String name=field==Field.DOSE?"Dose":field==Field.YIELD?"Yield":"Temperature";
    String pattern=field==Field.DOSE?"%.1f → %.1f g":field==Field.YIELD?"%.0f → %.0f g":"%.0f → %.0f °C";
    return name+" "+String.format(Locale.US,pattern,before,after);}
-  public String applyLabel(){return actionable()?"Apply · "+changeLabel():"";}
   public String confirmation(){return field==null?"":String.format(Locale.US,"Change %s %s → %s?",field.label,field.format(before),field.format(after));}
  }
  private static Advice note(String s){return new Advice(s,null,0,0);}
@@ -66,6 +65,19 @@ public final class DialIn {
   return allowed(f,after,r,dose)&&Math.abs(after-before)>1e-7?new Advice(text,f,before,after):null;
  }
  public static Advice assess(JSONObject s,JSONArray all){
+  if(s!=null&&"Meraki+".equals(s.optString("source"))){
+   // Imported data is advice only. Do not infer measurement quality or suggest a controller write.
+   JSONObject raw=s.optJSONObject("merakiplus_record");
+   if(raw!=null&&(!raw.optBoolean("complete")||!"brew_start_to_stop".equals(raw.optString("timing_basis"))||!raw.optBoolean("yield_settled")||ShotInsights.shortEvent(s))){
+    double time=n(s,"duration_estimate_s"),yield=n(s,"settled_yield_g");
+    String observed=(Double.isFinite(time)?String.format(Locale.US,"Shot took %.1f s. ",time):"")+(Double.isFinite(yield)?String.format(Locale.US,"Yield was %.1f g. ",yield):"");
+    return note(observed+(!raw.optBoolean("complete")?"Capture incomplete; check the next shot.":!raw.optBoolean("yield_settled")?"Yield did not settle or stability is unknown; check the next shot.":ShotInsights.shortEvent(s)?"Short shot; check whether this was a complete espresso.":"Timing basis unknown; check the next shot."));
+   }
+   Advice imported=assessObserved(s,all);return note(imported.text);
+  }
+  return assessObserved(s,all);
+ }
+ private static Advice assessObserved(JSONObject s,JSONArray all){
   if(!valid(s))return note("");
   JSONObject r=recipe(s);if(r==null&&!ShotDose.manual(s))return note("");double measured=ShotDose.measured(s),entered=ShotDose.entered(s);
   String prefix="";
@@ -77,7 +89,7 @@ public final class DialIn {
   Advice a=assessNumbers(s,all);
   if(ShotDose.isEntered(s)&&a.field==Field.DOSE&&r!=null){
    double time=n(s,"duration_estimate_s"),yield=n(s,"settled_yield_g");String context="";
-   if(Double.isFinite(time))context=ShotDial.window(r)?String.format(Locale.US," Shot took %.1f s; target %.0f–%.0f s.",time,n(r,"time_s"),n(r,"time_max_s")):String.format(Locale.US," Shot took %.1f s.",time);
+   if(Double.isFinite(time))context=ShotTargets.window(r)?String.format(Locale.US," Shot took %.1f s; target %.0f–%.0f s.",time,n(r,"time_s"),n(r,"time_max_s")):String.format(Locale.US," Shot took %.1f s.",time);
    if(Double.isFinite(yield))context+=String.format(Locale.US," Yield was %.1f g.",yield);
    a=new Advice(a.text+context,a.field,a.before,a.after);
   }
@@ -89,7 +101,7 @@ public final class DialIn {
   if(r==null)return ShotDose.manual(s)?note(String.format(Locale.US,"Shot gave %.1f g in %.1f s. Choose a recipe with targets for specific dial-in advice.",n(s,"settled_yield_g"),n(s,"duration_estimate_s"))):note("");
   List<String> changed=changes(s,previous(s,all));
   if(changed.size()>1){JSONObject prior=previous(s,all);List<String> values=new ArrayList<>();
-   if(changed.contains("grind"))values.add("grind "+prior.optInt("grind_setting")+" → "+s.optInt("grind_setting"));
+   if(changed.contains("grind"))values.add("grind "+GrindSteps.format(prior.optDouble("grind_setting"))+" → "+GrindSteps.format(s.optDouble("grind_setting")));
    for(Field f:Field.values())if(changed.contains(f.label))values.add(f.label+" "+f.format(n(prior,f.shotKey))+" → "+f.format(n(s,f.shotKey)));
    return note("You changed "+join(changed)+" since the last shot ("+String.join(", ",values)+"), so it's hard to tell which one made the difference. Change only one setting at a time.");}
   double target=n(s,"dose_target_g"),actual=ShotDose.actual(s);
@@ -105,20 +117,13 @@ public final class DialIn {
    return note(String.format(Locale.US,(ShotDose.isEntered(s)?"Entered dose %.1f g, target %.1f g":"Grinder gave %.1f g, target %.1f g")+". Check the measured dose before adjusting.",actual,target));
   }
     }
-  if(!ShotDial.window(r))return note("");
+  if(!ShotTargets.window(r))return note("");
   double time=n(s,"duration_estimate_s"),yield=n(s,"settled_yield_g"),lo=n(r,"time_s"),hi=n(r,"time_max_s");
   String timing=ShotTimeWindow.result(s);
   if(!Double.isFinite(time)||!Double.isFinite(yield)||timing.contains("uncertain")||timing.contains("incomplete"))return note("Timing uncertain. Check the next shot.");
   double shotYield=n(s,"yield_target_g");if(!Double.isFinite(shotYield))shotYield=n(r,"yield_g");
   if(!Double.isFinite(shotYield)||Math.abs(yield-shotYield)>1.000001)return note(Double.isFinite(shotYield)?String.format(Locale.US,"Shot gave %.1f g, target %.1f g. Check the yield target before adjusting taste.",yield,shotYield):String.format(Locale.US,"Shot gave %.1f g. The yield target was not recorded; check it before adjusting taste.",yield));
-  if(time<lo||time>hi){
-   int grind=s.optInt("grind_setting",-1),next=grind+(time<lo?-1:1);
-   String timingHint=DialHints.suggest(s,all).replace("Try finer, ","Set grinder to ").replace("Try coarser, ","Set grinder to ");
-   if(timingHint.contains("Set grinder to "))return note(String.format(Locale.US,"Shot took %.1f s; target %.0f–%.0f s. Set grinder from %d to %d.",time,lo,hi,grind,next));
-   if(grind>=1&&grind<=30&&next>=1&&next<=30)
-    return note(String.format(Locale.US,"Shot took %.1f s; target %.0f–%.0f s. Set grinder from %d to %d.",time,lo,hi,grind,next));
-   return note(String.format(Locale.US,"Shot took %.1f s; target %.0f–%.0f s. Check grind and taste.",time,lo,hi));
-  }
+  if(time<lo||time>hi)return note(DialHints.timingAdvice(s.optDouble("grind_setting"),time,lo,hi));
   String taste=s.optString("taste");if(!taste.equals("Sour")&&!taste.equals("Bitter"))return note(String.format(Locale.US,"Shot took %.1f s, within the %.0f–%.0f s target. Yield was %.1f g. Keep these settings.",time,lo,hi,yield));
   int dir=taste.equals("Sour")?1:-1;
   double y=n(s,"yield_target_g"),temp=n(s,"brew_target_c");if(!Double.isFinite(y)||!Double.isFinite(temp))return note("On target. Check the recipe settings.");

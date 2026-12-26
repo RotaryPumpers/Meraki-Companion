@@ -47,23 +47,35 @@ public class EdgeCaseScreensTest {
 
  @Test public void twelveShotsOverFourDays()throws Exception{
   JSONObject r=EdgeCases.recipe(0,EdgeCases.NAME);View root=page(EdgeCases.twelveShots(r),library(r),r,"",1);
-  Assert.assertEquals("every shot has the same card",12,all(root,ShotSparkline.class).size());
+  Assert.assertEquals("every shot has the same card",12,all(root,ShotStatusView.class).size());
   Assert.assertEquals(1,count(root,"Today"));Assert.assertEquals(1,count(root,"Yesterday"));
   Assert.assertEquals("full names",12,count(root,EdgeCases.NAME)+count(root,EdgeCases.NAME+"  ★"));
   Assert.assertEquals(1,all(root,DialingInView.class).size());
   save(draw(root,814),"09-dialing-in");
-  List<ShotSparkline> rows=all(root,ShotSparkline.class);
+  List<ShotStatusView> rows=all(root,ShotStatusView.class);
   for(int i=1;i<rows.size();i++){float gap=(rows.get(i).getTop()-rows.get(i-1).getTop())/d;Assert.assertTrue("row "+i+" gap "+gap,Math.abs(gap-(i==1||i==5||i==8?99:69))<=2);}
   ScrollView scroll=all(root,ScrollView.class).get(0);scroll.scrollTo(0,Math.round(420*d));Assert.assertTrue(scroll.getScrollY()>0);
   Bitmap b=Bitmap.createBitmap(Math.round(395*d),Math.round(814*d),Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);c.drawColor(CompanionPalette.BACKGROUND);root.draw(c);save(b,"10-shots-scrolled");
+  View fab=root.findViewWithTag("add-shot-fab");
+  Assert.assertTrue("journal clips content before the floating button",scroll.getClipToPadding());
+  int viewportBottom=scroll.getHeight()-scroll.getPaddingBottom();
+  Assert.assertTrue("visible list ends above the floating button",viewportBottom<=fab.getTop()-Math.round(8*d));
+  scroll.scrollTo(0,scroll.getChildAt(0).getHeight());
+  Assert.assertFalse("last scroll position",scroll.canScrollVertically(1));
+  List<View> cards=new ArrayList<>();for(View v:all(root,View.class))if(v.getContentDescription()!=null&&v.getContentDescription().toString().startsWith("Open shot: "))cards.add(v);
+  Assert.assertEquals(12,cards.size());View last=cards.get(cards.size()-1);
+  int lastTop=last.getTop(),lastBottom=last.getBottom();View parent=(View)last.getParent();while(parent!=scroll){lastTop+=parent.getTop();lastBottom+=parent.getTop();parent=(View)parent.getParent();}
+  lastTop-=scroll.getScrollY();lastBottom-=scroll.getScrollY();
+  Assert.assertTrue("last shot entirely visible above floating button: top="+lastTop+" bottom="+lastBottom+" viewport="+viewportBottom+" scroll="+scroll.getScrollY()+" child="+scroll.getChildAt(0).getHeight(),lastTop>=0&&lastBottom<=viewportBottom+1);
+  Bitmap bottom=Bitmap.createBitmap(Math.round(395*d),Math.round(814*d),Bitmap.Config.ARGB_8888);Canvas bc=new Canvas(bottom);bc.drawColor(CompanionPalette.BACKGROUND);root.draw(bc);save(bottom,"159-shots-bottom");
  }
  @Test public void noDialingInCardLeavesNoGap()throws Exception{
   JSONObject r=EdgeCases.recipe(0,EdgeCases.NAME).put("shot_time_window",false);View root=page(EdgeCases.twelveShots(r),library(r),r,"",1);
   Assert.assertEquals(0,all(root,DialingInView.class).size());
-  View first=root.findViewWithTag("approved:6:8");DesignBoard b=(DesignBoard)first.getParent();Assert.assertTrue("heading follows Add shot without another gap",Math.abs(first.getTop()/d+40-146-b.flowExtra()/d)<=2);
+  View first=root.findViewWithTag("approved:6:8");DesignBoard b=(DesignBoard)first.getParent();Assert.assertTrue("heading follows filters without another gap",Math.abs(first.getTop()/d+40-146)<=2);
  }
  @Test public void emptyJournalAndEmptyRecipes()throws Exception{
-  View root=page(new JSONArray(),new JSONArray(),null,"",1);Assert.assertEquals(0,all(root,ShotSparkline.class).size());Assert.assertEquals(1,count(root,"Your saved shots will appear here."));
+  View root=page(new JSONArray(),new JSONArray(),null,"",1);Assert.assertEquals(0,all(root,ShotStatusView.class).size());Assert.assertEquals(1,count(root,"Your saved shots will appear here."));
   root=page(new JSONArray(),new JSONArray(),null,"",2);Assert.assertEquals(0,count(root,"Other recipes"));Assert.assertEquals(0,count(root,"Your next shot"));
  }
  @Test public void sevenRecipesWithAndWithoutPhotos()throws Exception{
@@ -72,6 +84,14 @@ public class EdgeCaseScreensTest {
   View root=page(new JSONArray(),library(r),r[0],"",2);
   Assert.assertEquals(1,count(root,"Your next shot"));Assert.assertEquals(1,count(root,"Apply to machine"));
   Assert.assertEquals("photos",4,all(root,CropBagView.class).size());Assert.assertEquals("menus: one for the library and one for each recipe",8,count(root,"⋯"));
+  for(int i=1;i<7;i++){
+   ViewGroup row=root.findViewWithTag("recipe-row-"+r[i].getString("id"));Assert.assertNotNull(row);
+   View pie=row.findViewWithTag("recipe-pie"),thumb=row.findViewWithTag("recipe-thumbnail");Assert.assertNotNull(pie);Assert.assertNotNull(thumb);
+   Assert.assertTrue("thumbnail next to pie",thumb.getLeft()>=pie.getRight());
+   Assert.assertEquals(Math.round(34*d),thumb.getWidth());Assert.assertEquals(Math.round(44*d),thumb.getHeight());
+   if(i%2==0)Assert.assertTrue(thumb instanceof CropBagView);
+   else{Assert.assertTrue(thumb.getBackground() instanceof android.graphics.drawable.GradientDrawable);Assert.assertEquals(ApprovedPages.swatch(r[i]),((android.graphics.drawable.GradientDrawable)thumb.getBackground()).getColor().getDefaultColor());}
+  }
   ScrollView scroll=all(root,ScrollView.class).get(0);scroll.scrollTo(0,Math.round(420*d));Assert.assertTrue(scroll.getScrollY()>0);
   Bitmap b=Bitmap.createBitmap(Math.round(395*d),Math.round(814*d),Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);c.drawColor(CompanionPalette.BACKGROUND);root.draw(c);save(b,"11-recipes-seven");
   root=page(new JSONArray(),library(r),r[0],r[3].getString("id"),2);

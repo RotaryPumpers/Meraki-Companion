@@ -1,5 +1,17 @@
 # Meraki Companion changelog
 
+## Beta 6.3 · build 169 · December 2026
+
+- Your Year to Date: a story-style recap of your shots, with your persona, shot signature and a shareable card. In Tools, and on Shots during December and January.
+- Hints are advice only now. Recipes and quick buttons still apply settings.
+- Hints on/off setting.
+- Smaller grind suggestions for stepless grinders (quarter and half marks; "close enough" when within 1 s), and decimal grind entry (e.g. 13.25).
+- Simpler shot list: icons show whether a recording is complete.
+- Messages always show in full (no more cut-off pop-ups).
+- Care jobs card and care reminders.
+- Meraki+ shot import and live feed (read-only).
+- Pending recipe changes that were stuck now clear by themselves.
+
 ## Beta 6.2 · build 155 · December 2026
 
 - Ghost shot: your reference shot is drawn as a faint curve behind the shot you're pulling, so you can see if you're running faster or slower. Pick any saved shot with "Use as ghost". A short explanation shows when you turn it on (also in Help).

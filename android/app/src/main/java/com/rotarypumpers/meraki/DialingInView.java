@@ -5,7 +5,7 @@ final class DialingInView extends View {
  private final Path drawPath=new Path();
 
  private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);private final List<JSONObject> rows;private final double lo,hi;
- DialingInView(Context c,JSONObject recipe,JSONArray shots){super(c);rows=ShotDial.dialingIn(recipe,shots);rows.sort(java.util.Comparator.comparing(r->r.optString("start_utc")));lo=recipe.optDouble("time_s");hi=recipe.optDouble("time_max_s");
+ DialingInView(Context c,JSONObject recipe,JSONArray shots){super(c);rows=ShotTargets.dialingIn(recipe,shots);rows.sort(java.util.Comparator.comparing(r->r.optString("start_utc")));lo=recipe.optDouble("time_s");hi=recipe.optDouble("time_max_s");
   int inside=0;for(JSONObject r:rows){double t=r.optDouble("duration_estimate_s");if(t>=lo&&t<=hi)inside++;}
   setContentDescription("Last "+rows.size()+" complete shots. "+inside+" inside the recipe time window.");}
  protected void onDraw(Canvas c){if(rows.isEmpty())return;float d=getResources().getDisplayMetrics().density,l=30*d,r=getWidth()-10*d,top=8*d,b=getHeight()-29*d;

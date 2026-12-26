@@ -69,7 +69,7 @@ final class ManualShotsScreen {
    double yt=existing?original.optDouble("yield_target_g",Double.NaN):sample!=null?sample.registers[23]/10.0:attached==null?Double.NaN:attached.optDouble("yield_g");
    if(sample!=null)p.addView(a.text("Prefilled from current machine readings. Check the actual amounts before saving.",13,MainActivity.MUTED));
    EditText dose=number(a,p,"Dose (g)",existing?ShotDose.entered(original):dt),yield=number(a,p,"Yield (g)",existing?original.optDouble("settled_yield_g"):yt),duration=number(a,p,"Shot time (s)",existing?original.optDouble("duration_estimate_s"):Double.NaN);
-   EditText grind=number(a,p,"Grind setting (optional)",existing?original.optDouble("grind_setting"):sample!=null?sample.registers[37]:attached==null?Double.NaN:attached.optDouble("grind"));
+   EditText grind=number(a,p,"Grind setting (optional)",existing?original.optDouble("grind_setting"):sample!=null?GrindSteps.preferDecimal(attached==null?RecordGrindEntry.unassigned(a):attached.optDouble("grind"),sample.registers[37]):attached==null?RecordGrindEntry.unassigned(a):attached.optDouble("grind"));
    EditText temp=number(a,p,"Brew temperature (°C, optional)",existing?original.optDouble("brew_target_c"):sample!=null?sample.registers[11]/10.0+5:attached==null?Double.NaN:attached.optDouble("brew_c"));
    EditText doseTarget=number(a,p,"Dose setting at the time (g, optional)",dt),yieldTarget=number(a,p,"Yield setting at the time (g, optional)",yt);
    String[] tastes={"Not rated","Sour","Balanced","Bitter"};Spinner taste=new Spinner(a);taste.setAdapter(new ArrayAdapter<>(a,android.R.layout.simple_spinner_dropdown_item,tastes));
@@ -99,11 +99,11 @@ final class ManualShotsScreen {
   ScrollView scroll=new ScrollView(a);LinearLayout p=panel(a);scroll.addView(p);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
   p.addView(ActivityUi.pageHeader(a,JournalBrowse.name(s),true));p.addView(a.text("Entered by hand",18,MainActivity.FG));p.addView(a.text(JournalBrowse.localTime(s.optString("start_utc")),14,MainActivity.MUTED));
   p.addView(a.text(JournalBrowse.doseAndRatio(s),18,MainActivity.FG));p.addView(a.text(String.format(Locale.US,"Yield %.1f g · Shot time %.1f s",s.optDouble("settled_yield_g"),s.optDouble("duration_estimate_s")),18,MainActivity.FG));
-  p.addView(a.text("Grind "+s.optString("grind_setting","—")+" · Brew temperature "+s.optString("brew_target_c","—")+" °C",16,MainActivity.FG));
+  p.addView(a.text("Grind "+com.rotarypumpers.meraki.core.GrindSteps.format(s.optDouble("grind_setting"))+" · Brew temperature "+s.optString("brew_target_c","—")+" °C",16,MainActivity.FG));
   p.addView(a.text(String.format(Locale.US,"Water: %.1f ml (estimated from yield only)",s.optDouble("settled_yield_g")),15,MainActivity.MUTED));
   if(!s.optString("taste").isEmpty())p.addView(a.text(s.optString("taste"),16,MainActivity.FG));if(!s.optString("notes").isEmpty())p.addView(a.text(s.optString("notes"),16,MainActivity.FG));
-  DialIn.Advice advice=a.dialAdvice(s);boolean offer=DialInScreen.canOfferApply(a,s);
-  if(!advice.text.isEmpty())p.addView(new DialHintCard(a,offer?"Dial-in hint":"Dial-in history",advice.text,advice.applyLabel(),offer&&advice.actionable()?()->a.dialApply(s):null,null,false));
+  DialIn.Advice advice=a.dialAdvice(s);boolean offer=DialInScreen.isCurrentHint(a,s);
+  if(DialHintSettings.enabled(a)&&!advice.text.isEmpty())p.addView(new DialHintCard(a,offer?"Dial-in hint":"Dial-in history",advice.text,false));
   p.addView(a.button("Edit shot",()->edit(a,s)));p.addView(a.button("Delete shot",()->a.confirmDelete(s.optString("start_utc"))));
   LinearLayout undo=new LinearLayout(a);undo.setOrientation(LinearLayout.VERTICAL);a.renderDialPanel(undo,s);p.addView(undo);
   a.addTabBar(root,1);a.setContentView(root);

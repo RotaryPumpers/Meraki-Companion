@@ -29,17 +29,17 @@ final class RecordDashboardScreen {
                 else __activity.disconnect();break;
             case "settings": __activity.toolsMenu();break;
             case "scan": __activity.qrPairing().scan();break;
+            case "grind-entry": RecordGrindEntry.show(__activity);break;
             case "recipes": __activity.recordPauseFor(__activity::showRecipes,false);break;
             case "apply": __activity.recordPauseFor(()->__activity.requestRecipeControls(__activity.selectedRecipe),true);break;
             case "reset": __activity.quickSubmit(-1,0);break;
             case "quick": if(!__activity.blockDuringRecipe())__activity.quickEdit(index);break;
             case "warning":
-                if(__activity.pendingRecipe())__activity.checkRecipeResult();else if(__activity.pendingTemperature())__activity.checkTemperatureResult();else if(__activity.pendingYield())__activity.checkYieldResult();else if(__activity.pendingDose())__activity.checkDoseResult();
+                if(PendingApplyCheck.quickPending(__activity)||(__activity.pendingRecipe()&&PendingApplyCheck.idle(__activity)))PendingApplyCheck.show(__activity);else if(__activity.pendingRecipe())__activity.checkRecipeResult();else if(__activity.pendingTemperature())__activity.checkTemperatureResult();else if(__activity.pendingYield())__activity.checkYieldResult();else if(__activity.pendingDose())__activity.checkDoseResult();
                 else LightDialogs.builder(__activity).setTitle("Machine status").setMessage(__activity.dashboardWarning()).setPositiveButton("Close",null).show();break;
             case "details": if(item!=null)__activity.showShotDetails(item);break;
-            case "dial-apply": if(item!=null)__activity.dialApply(item);break;
-            case "dial-undo": __activity.dialUndo();break;
-            case "dial-hint": if(item!=null)LightDialogs.builder(__activity).setTitle("Dial-in hint").setMessage(DialIn.assess(item,__activity.shots).text).setPositiveButton("Close",null).show();break;
+
+
             case "taste": case "favourite":
                 if(item!=null)__activity.annotate(item.optString("start_utc"),name,item.optString("new_taste"));break;
         }
@@ -50,7 +50,7 @@ final class RecordDashboardScreen {
         if(__activity.lastTankMissing)w.add("Water tank removed");else if(__activity.lastWaterLow)w.add("Water low");
         if(__activity.flowFault)w.add("Flow fault");
         if(__activity.recordFresh()&&__activity.recordSample!=null&&__activity.recordSample.registers[34]!=0)w.add(MachineError.label(__activity.recordSample.registers[34]));
-        if(__activity.pendingRecipe())w.add("Check recipe change");if(__activity.pendingTemperature())w.add("Check temperature change");
+        if(__activity.pendingRecipe())w.add("Check recipe change");else if(PendingApplyCheck.quickPending(__activity))w.add("Check next-shot settings");if(__activity.pendingTemperature())w.add("Check temperature change");
         if(__activity.pendingYield())w.add("Check yield change");if(__activity.pendingDose())w.add("Check dose change");
         return android.text.TextUtils.join(" · ",w);
     }
@@ -65,6 +65,7 @@ final class RecordDashboardScreen {
 
     static void dashboardRefresh(MainActivity __activity) {
         if(__activity.currentPage!=0||__activity.dashboard==null)return;
+        MerakiPlusFeedUi.update(__activity);
         boolean fresh=__activity.recordFresh(), grind=fresh&&GrindWorkflow.grinding(__activity.recordSample);
         if(!fresh&&!__activity.running.get())__activity.heldDose.clear();
         boolean steam=fresh&&(__activity.recordSample.registers[24]==1||(__activity.recordSample.registers[33]&0x4000)!=0);
@@ -82,7 +83,8 @@ final class RecordDashboardScreen {
         if(grind||fresh&&(__activity.recordSample.active||__activity.recordState==Recorder.State.TARING))__activity.dashboardSaved=null;
         if(!d.locked&&!grind&&__activity.dashboardSaved!=null)d.mode="saved";
         d.message=__activity.running.get()?(__activity.recordSample==null?"Connecting · waiting for data":"Delayed data · values held"):__activity.recordConnectionMessage.isEmpty()?"Connect before grinding or brewing":__activity.recordConnectionMessage;
-        d.sample=fresh?__activity.recordSample:null;d.sampleAt=__activity.recordSampleAt;d.heat=__activity.heatTrace;d.recipe=__activity.quickBase!=null?__activity.quickBase:__activity.selectedRecipe;d.bagAge=__activity.bagAge(d.recipe);
+        d.sample=fresh?__activity.recordSample:null;d.sampleAt=__activity.recordSampleAt;d.heat=__activity.heatTrace;d.recipe=__activity.quickBase!=null?__activity.quickBase:__activity.selectedRecipe;d.bagAge=__activity.bagAge(d.recipe);d.enteredGrind=RecordGrindEntry.unassigned(__activity);
+        if(d.recipe!=null&&__activity.selectedRecipe!=null&&__activity.selectedRecipe.has("grind")&&d.recipe.optString("id").equals(__activity.selectedRecipe.optString("id"))&&(!d.recipe.has("grind")||d.recipe.optDouble("grind")!=__activity.selectedRecipe.optDouble("grind"))){try{d.recipe=new JSONObject(d.recipe.toString()).put("grind",__activity.selectedRecipe.get("grind"));}catch(JSONException ignored){}}
         String refKey=(d.recipe==null?"":d.recipe.optString("id"))+"/"+(fresh?__activity.recordSample.registers[4]+"/"+__activity.recordSample.registers[23]+"/"+__activity.recordSample.registers[11]+"/"+__activity.recordSample.registers[37]+"/"+java.util.Arrays.toString(__activity.recordSample.preferences):"offline");
         if(!refKey.equals(__activity.dashboardRefKey)||__activity.dashboardRefShots!=__activity.shots){__activity.dashboardRefKey=refKey;__activity.dashboardRefShots=__activity.shots;__activity.dashboardReference=GhostShot.live(__activity.selectedRecipe!=null?__activity.selectedRecipe:d.recipe,fresh?__activity.recordSample:null,__activity.shots,GhostSettings.enabled(__activity));}
         GhostShot.Reference ghost=__activity.dashboardReference;
@@ -91,19 +93,20 @@ final class RecordDashboardScreen {
             if(__activity.dashboardSavedFor!=__activity.dashboardSaved||__activity.dashboardSavedShots!=__activity.shots||__activity.dashboardSavedGhostEnabled!=enabled){
                 __activity.dashboardSavedFor=__activity.dashboardSaved;__activity.dashboardSavedShots=__activity.shots;__activity.dashboardSavedGhostEnabled=enabled;
                 __activity.dashboardSavedGhost=GhostShot.forShot(__activity.dashboardSaved,__activity.shots,enabled,GhostChoice.currentRecipe(__activity,__activity.dashboardSaved));
-                __activity.dashboardSavedHint=__activity.dialAdvice(__activity.dashboardSaved).text;
+                __activity.dashboardSavedHint=DialHintSettings.enabled(__activity)?__activity.dialAdvice(__activity.dashboardSaved).text:"";
             }
             ghost=__activity.dashboardSavedGhost;
         }
         d.reference=__activity.previewMode?__activity.previewReference:ghost==null?null:ghost.shot;
         d.ghostLabel=__activity.previewMode&&__activity.previewReference!=null?new GhostShot.Reference(__activity.previewReference,true).label:ghost==null?"":ghost.label;
         if(d.reference==null&&GhostSettings.enabled(__activity))d.ghostLabel=GhostSettings.NO_GHOST;
-        DialIn.Advice advice=__activity.dashboardSaved==null?null:__activity.dialAdvice(__activity.dashboardSaved);
+        DialIn.Advice advice=__activity.dashboardSaved==null||!DialHintSettings.enabled(__activity)?null:__activity.dialAdvice(__activity.dashboardSaved);
         d.hint=advice==null?"":advice.text;
-        d.dialApply=advice!=null&&advice.actionable()&&DialInScreen.canOfferApply(__activity,__activity.dashboardSaved);
-        d.dialChange=advice==null?"":advice.applyLabel();
-        d.dialHistorical=advice!=null&&!DialInScreen.canOfferApply(__activity,__activity.dashboardSaved);
-        d.dialUndo=__activity.dashboardSaved!=null&&__activity.dashboardSaved.optString("start_utc").equals(__activity.latestShotId())&&__activity.dialHistory().length()>0;
+        __activity.dashboardSavedHint=d.hint;
+
+
+        d.dialHistorical=advice!=null&&!DialInScreen.isCurrentHint(__activity,__activity.dashboardSaved);
+
         d.last=__activity.shots.length()==0?null:__activity.shots.optJSONObject(__activity.shots.length()-1);d.saved=__activity.dashboardSaved;
         // Ring motion follows the phone's own animation setting only. The old Record animations switch (cup and glass reminders) no longer affects it.
         d.motion=true;

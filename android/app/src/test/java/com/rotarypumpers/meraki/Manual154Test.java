@@ -20,7 +20,7 @@ public class Manual154Test {
  @Test public void missingDoseStillProvidesTimeYieldAndTasteHints()throws Exception{
   JSONObject s=manual("2026-12-21T12:01:00Z",36,32,"");
   s.put("source","recorded");s.remove("entered_dose_g");
-  DialIn.Advice a=DialIn.assess(s,new JSONArray());assertTrue(a.text,a.text.contains("using the recipe's 18.0 g"));assertTrue(a.text,a.text.contains("Set grinder from 12 to 13"));assertFalse(a.actionable());
+  DialIn.Advice a=DialIn.assess(s,new JSONArray());assertTrue(a.text,a.text.contains("using the recipe's 18.0 g"));assertTrue(a.text,a.text.contains("Set grinder from 12 to 12.5"));assertFalse(a.actionable());
   s.put("duration_estimate_s",25).put("taste","Sour");a=DialIn.assess(s,new JSONArray());assertEquals(DialIn.Field.YIELD,a.field);assertEquals(38,a.after,0);
   s.put("entered_dose_g",17.6);assertEquals("17.6 g (entered) · Ratio 1:2.05",JournalBrowse.doseAndRatio(s));a=DialIn.assess(s,new JSONArray());assertEquals(DialIn.Field.DOSE,a.field);assertEquals(18.2,a.after,.001);
   s.remove("entered_dose_g");s.put("settled_yield_g",31);assertTrue(DialIn.assess(s,new JSONArray()).text.contains("Shot gave 31.0 g"));

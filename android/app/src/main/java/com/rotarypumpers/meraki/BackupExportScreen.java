@@ -188,6 +188,7 @@ final class BackupExportScreen {
     static void backupMenu(MainActivity __activity) {
         ToolsSheet sheet=new ToolsSheet(__activity,"Backup & restore",__activity::toolsMenu,false);
         sheet.row("Back up everything","",false,()->{if(__activity.busy.get())__activity.toast("Disconnect before backing up");else __activity.exportSelection(false);});
+        sheet.row("Import Meraki+ shots","JSON or JSONL",false,()->MerakiPlusFeedUi.pick(__activity));
         sheet.row("Restore from backup","From a Companion backup (JSON)",false,__activity::importJournal);
         sheet.show();
     }
@@ -197,6 +198,7 @@ final class BackupExportScreen {
     static JSONObject fullBackup(MainActivity __activity) throws Exception {
         SharedPreferences prefs=__activity.getPreferences(0);
         JSONObject options=new JSONObject().put("notices",UpdateNotices.enabled(__activity));
+        DialHintSettings.backup(__activity,options);
         for(String key:prefs.getAll().keySet()){
             if(portableString(key))options.put(key,prefs.getString(key,""));
             if(key.matches("record_animation_(dose|brew|steam|enabled)")||key.equals("steam_reminder"))options.put(key,prefs.getBoolean(key,false));
@@ -229,6 +231,7 @@ final class BackupExportScreen {
         if(encoded!=null)edit.putString("completed_heat_"+__activity.heatMachine,encoded);
         if(!edit.commit())throw new IOException("Could not restore app preferences");
         UpdateNotices.setEnabled(__activity,options.optBoolean("notices",true));
+        DialHintSettings.restore(__activity,options);
         JSONArray list=__activity.recipes.load();
         __activity.runOnUiThread(()->{
             if(encoded!=null)try{__activity.heatTrace=HeatTrace.decode(encoded);}catch(Exception e){__activity.toast("Could not load restored heat-up");}
@@ -272,16 +275,19 @@ final class BackupExportScreen {
             merged.add(shot);
         }
         List<JSONObject> added = new ArrayList<>();
+        JSONArray plus = new JSONArray();
         for (int i = 0; i < validated.length(); i++) {
             JSONObject shot = validated.getJSONObject(i);
+            if(MerakiPlusImport.isPlus(shot)){plus.put(shot);continue;}
             if (!ids.add(shot.getString("start_utc"))) continue;
             CaptureColors.upgradeCapture(shot.optJSONObject("screen_capture"));
             added.add(shot);
         }
-        if (added.isEmpty()) return 0;
+        if (added.isEmpty() && plus.length()==0) return 0;
         merged.addAll(added);
         merged.sort(Comparator.comparing(shot -> shot.optString("start_utc")));
         JSONArray next = new JSONArray(merged);
+        if(plus.length()>0){MerakiPlusImport.Merge result=new MerakiPlusImport.Merge(next,plus);next=result.shots;added.addAll(result.added);}
         __activity.usage.importedShots(added);
         __activity.store.save(next);
         __activity.shots = next;
@@ -298,7 +304,7 @@ final class BackupExportScreen {
     }if(result!=android.app.Activity.RESULT_OK||data==null||data.getData()==null)return;__activity.worker.execute(()->{try{if(request==4){try(InputStream in=__activity.getContentResolver().openInputStream(data.getData())){__activity.recipes.importText(new String(com.rotarypumpers.meraki.MainActivity.readBounded(in,RecipeMediaStore.MAX_BACKUP_BYTES),StandardCharsets.UTF_8));}__activity.runOnUiThread(__activity::showRecipes);__activity.toast("Recipes imported; existing recipes retained");}else if(request==5){try(OutputStream out=__activity.getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException("Cannot open destination");out.write(__activity.recipes.exportText().getBytes(StandardCharsets.UTF_8));}__activity.toast("Recipe backup saved");}else if(request==3){try(OutputStream out=__activity.getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException("Cannot open destination");LogArchive.writeSupport(__activity.getFilesDir(),out,JournalBrowse.select(__activity.shots,"",0,false),__activity.maintenance.events(),BuildConfig.VERSION_NAME,BuildConfig.VERSION_CODE,UpdateNotices.prefs(__activity).getString("machine_build",""));}__activity.toast("Support ZIP saved");}else if(request==EXPORT_RECENT_SHOTS){__activity.writeRecentShots(data.getData());}else if(request==2){byte[] backupBytes=__activity.fullBackup().toString().getBytes(StandardCharsets.UTF_8);if(backupBytes.length>192*1024*1024)throw new IOException("Full backup exceeds supported import size");try(OutputStream out=__activity.getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException("Cannot open backup destination");out.write(backupBytes);}__activity.toast("Backup saved");}else if(request==1){__activity.importShots(data.getData());}}catch(Exception e){__activity.toast("File operation failed: "+e.getMessage());}});}
 
     static boolean portableString(String key){
-        return key.equals("selected_recipe")||key.equals("bc_grinder_name")||key.equals("bc_method_name")
+        return key.equals(RecordGrindEntry.UNASSIGNED)||key.equals("selected_recipe")||key.equals("bc_grinder_name")||key.equals("bc_method_name")
             ||key.matches("bc_bean_name_[0-9a-fA-F-]{36}")||key.equals("last_thing_sync");
     }
 }

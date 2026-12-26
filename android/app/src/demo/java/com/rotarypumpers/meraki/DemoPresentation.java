@@ -2,6 +2,11 @@ package com.rotarypumpers.meraki;
 import android.os.*;import org.json.*;
 /** Isolated demo application ID. Replays a synthetic saved recording without network access. */
 public final class DemoPresentation {
+ private static JSONArray demoRegisters(boolean brewing,int flow){
+  JSONArray values=new JSONArray();for(int i=0;i<112;i++)values.put(0);
+  try{values.put(22,brewing?1:0).put(33,brewing?0x1000:0).put(41,978).put(42,895).put(47,1261).put(52,brewing?flow:0);}
+  catch(JSONException e){throw new IllegalStateException(e);}return values;
+ }
  public static void start(MainActivity a)throws Exception{
   JSONObject recipe=new JSONObject().put("id","12345678-1234-1234-1234-123456789012").put("name","Mayorga Winter Blend").put("display_bag","37 days since roast").put("dose_g",18).put("yield_g",36).put("brew_c",90).put("grind",13).put("time_s",25).put("time_max_s",30).put("shot_time_window",true).put("preinfusion_mode","on");
   try(java.io.InputStream photo=a.getAssets().open("preview-coffee.jpg")){
@@ -28,7 +33,7 @@ public final class DemoPresentation {
      else amount=21.8+(yield-21.8)*(u-19.5)/(duration-19.5);
      w=Math.min(yield,amount);
     }
-    samples.put(new JSONObject().put("uptime",100+t).put("weight_g",w).put("brew_active",t<=duration+1e-6?1:0).put("flow_raw",t>duration+1e-6?0:j==1?310:170).put("p1_w",110));}
+    samples.put(new JSONObject().put("uptime",100+t).put("weight_g",w).put("brew_active",t<=duration+1e-6?1:0).put("flow_raw",t>duration+1e-6?0:j==1?310:170).put("p1_w",110).put("registers",demoRegisters(t<=duration+1e-6,j==1?310:240)));}
    java.time.LocalDate date=today.minusDays(j<2?0:j<5?1:2+(j-5)/3);
    int hour=j<2?7:j==2?15:7,minute=new int[]{36,24,10,41,33}[j%5];
    String utc=date.atTime(hour,minute,30-j).atZone(zone).toInstant().toString();

@@ -155,5 +155,5 @@ final class BeanconquerorController {
         }
     }
 
-    private void message(String text) { Toast.makeText(activity, text, Toast.LENGTH_LONG).show(); }
+    private void message(String text) { ReadableMessage.show(activity,text); }
 }

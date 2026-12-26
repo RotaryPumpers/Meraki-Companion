@@ -52,7 +52,7 @@ public final class PhoneSetupActivity extends Activity {
  private void cancel(){if(!working)finish();}
  private void findPage(){
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-  working=false;screen(0,pairOnly()?"Pair with this machine":"Set up your Meraki",pairOnly()?"Connect this phone to the already installed Companion service. No installation is performed.":"Install Companion's machine software using this phone on your home Wi-Fi.");
+  working=false;screen(0,pairOnly()?"Pair with this machine":"Set up your Meraki",pairOnly()?"Connect this phone to the already installed Companion service. No installation is performed.":"Install Companion's own service using this phone on your home Wi-Fi.");
   LinearLayout box=panel();box.addView(text("Find your machine",19,FG));box.addView(text("Keep the Meraki on and idle. Finding checks nearby addresses for a local connection. Checking the selected machine reads its version information.",16,MUTED));
   button(box,"Find machines",()->search(),true);
   button(box,"Enter address manually",()->manual(),false);
@@ -111,7 +111,7 @@ public final class PhoneSetupActivity extends Activity {
   button(box,"Copy details",()->{
    android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
    clipboard.setPrimaryClip(ClipData.newPlainText("Companion setup details",message+"\n"+details));
-   Toast.makeText(this,"Details copied",Toast.LENGTH_SHORT).show();
+   ReadableMessage.show(this,"Details copied");
   },false);
   button(box,"Close",this::cancel,true);button(box,"Back to start",this::findPage,false);
   backupButton(box);
@@ -151,7 +151,7 @@ public final class PhoneSetupActivity extends Activity {
  }
  private void pairConfirm(){
   screen(2,"Pair with this machine?","Machine  ·  "+host);
-  LinearLayout box=panel();box.addView(text("Read the installed pairing from the local machine shell, verify its secure connection, and replace this phone’s saved pairing. This does not install or change machine software.",16,MUTED));
+  LinearLayout box=panel();box.addView(text("Read the installed pairing from the local machine shell, verify its secure connection, and replace this phone’s saved pairing. This does not install or change Companion's service.",16,MUTED));
   box.addView(text("The local shell connection is unencrypted. Use a trusted home Wi-Fi network.",16,MUTED));
   button(box,"Verify and pair",this::pairExisting,true);
   button(column,"Back",this::findPage,false);
@@ -181,7 +181,7 @@ public final class PhoneSetupActivity extends Activity {
   if(PhoneSetupEngine.supported(checked.electrical)){
    box.addView(text("Controller and mains readings match this package.",16,MUTED));
    if(checked.electrical.factory==220){
-    box.addView(text("220 V machines: not yet tested on a real machine. Your machine software and controller match. Continue only if you're comfortable being an early tester.",16,FG));
+    box.addView(text("220 V machines: not yet tested on a real machine. Your Meraki display software and controller match. Continue only if you're comfortable being an early tester.",16,FG));
     android.widget.CheckBox consent=new android.widget.CheckBox(this);
     consent.setText("I understand and want to continue");consent.setTextColor(FG);box.addView(consent);
     button(column,"Continue",this::confirm,true);

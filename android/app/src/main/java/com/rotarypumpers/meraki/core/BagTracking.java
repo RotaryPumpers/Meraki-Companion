@@ -8,6 +8,7 @@ public final class BagTracking{
   if(brand.length()>80)throw new IOException("Brand must be at most 80 characters");
   if(!brand.isEmpty())b.put("brand",brand);
   for(String key:new String[]{"roast_date","opened_date"})if(source.has(key)&&!source.optString(key).isEmpty()){String value=source.getString(key);LocalDate date=LocalDate.parse(value);if(!date.toString().equals(value)||date.getYear()<1900||date.getYear()>2100)throw new IOException("Invalid bag date");b.put(key,value);}
+  if(source.has("start_weight_g")){Object raw=source.get("start_weight_g");if(!(raw instanceof Number))throw new IOException("Invalid bag weight");double weight=((Number)raw).doubleValue();if(!Double.isFinite(weight)||weight<=0||weight>100000)throw new IOException("Bag weight must be positive (up to 100 kg)");b.put("start_weight_g",weight);}
   return b;
  }
  public static JSONObject snapshot(JSONObject bag,Instant brewed,ZoneId zone)throws Exception{
