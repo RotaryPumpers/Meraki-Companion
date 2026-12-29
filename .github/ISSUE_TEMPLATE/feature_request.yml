@@ -6,11 +6,22 @@ body:
     attributes:
       value: "Owners can report on the [Meraki Companion forum](https://rotarypumpers.com/forums/meraki-companion/) without a GitHub account."
   - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Android
+        - iPhone
+        - iPad
+    validations:
+      required: true
+  - type: dropdown
     id: companion-version
     attributes:
-      label: "Companion version (gear › Help & updates)"
+      label: "Companion version"
       options:
-        - Beta 6.3 (build 169)
+        - iOS Beta 0.5.33 (build 84)
+        - Android Beta 6.3 (build 169)
         - Beta 6.1 (build 146)
         - Beta 6.0 (build 145)
         - Beta 5.5 or earlier
@@ -35,4 +46,4 @@ body:
     id: support-zip
     attributes:
       label: Support ZIP
-      description: "Attach the ZIP from gear › Help & updates › Send to support."
+      description: "If available, attach a reviewed support or diagnostic ZIP. Keep backups and pairing credentials private."

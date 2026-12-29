@@ -1,6 +1,20 @@
 # Meraki Companion feature reference
 
-**Version covered:** Meraki Companion Beta 6.3 (Android 0.4.73, build 169). This reference follows the app's screens and tools. [Build instructions and validation results](../android/README.md)
+## iPhone and iPad Beta 0.5.33
+
+Build 84 runs on iOS or iPadOS 15 or newer. [Install and refresh the beta](../ios/INSTALL.md).
+
+- **Machine setup:** Open **Care → Machine setup** to check compatibility, install, pair, or remove Companion. Removal offers a choice to keep recovery and pairing or remove both from the machine. It uses the same machine service as Android Beta 6.3.
+- **Record and Shots:** Connect over Secure Link for live readings and automatic shot recording. View your shot history and replay recorded shots.
+- **Recipes and beans:** Save recipes with or without a linked bean. Optional roast and bag-opened dates travel in backups. The selected recipe’s roast age appears on **Record**.
+- **Apply Recipe:** Preview brew temperature, dose, and yield. Companion verifies each setting on the idle Meraki.
+- **Care and backup:** Log backflushes, water batches, steam wand soaks, grinder cleaning, and descale. Review due jobs, edit history, and export or restore the journal, recipes, beans, and Care history.
+
+Only one phone or tablet can connect at a time. Disconnect the current device before connecting another.
+
+## Android Beta 6.3
+
+The rest of this reference describes Android 0.4.73, build 169. [Android build instructions and validation results](../android/README.md)
 
 ### New in Beta 6.3
 
@@ -175,4 +189,4 @@ Use the Android file picker to open or save files. Journal import accepts up to 
 - **Measure versus estimate.** Cup flow comes from changes in scale weight with a shared two-second smoothing method. First drip is inferred from the rise in weight. Brew and grind times are estimated from sampled state transitions. Electrical power is a diagnostic reading. The displayed nominal extraction pressure and pre-infusion setting are not measured pressure curves.
 - **What can be tried offline.** Use your own compatible JSON to exercise the local journal, detail graphs, replay, and file tools. Live recording needs an installed Secure Link service. Individual settings and appearance features also depend on the machine service supporting those controls.
 - **What has been tested.** The test notes record emulator launch, journal import, short-event filtering, playback, and repeated two-way shot and recipe exchange against a local MerakiThing service. On hardware, the owner recorded a live shot in Companion and transferred it with its details to MerakiThing on the Pi. A second sync left one copy. The owner verified a recipe-library change and a shot edit synced from MerakiThing back to Companion. The **Pair again** QR flow also passed on physical devices, followed by a successful recipe edit sync.
-- **Project scope.** Meraki Companion is an independent Rotary Pumpers Android app. The active preview source uses [MPL 2.0](../LICENSE). See the [project README](../README.md#license) for license details.
+- **Project scope.** Meraki Companion is an independent Rotary Pumpers app for Android, iPhone, and iPad. The active preview source uses [MPL 2.0](../LICENSE). See the [project README](../README.md#license) for license details.

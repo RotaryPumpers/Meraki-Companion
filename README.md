@@ -12,21 +12,30 @@
 https://github.com/user-attachments/assets/69837635-6748-4ed8-a9be-f853203becb2
 
 
-<p align="center"><b><a href="https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.73-beta.6.3">Download Beta 6.3</a></b> · <a href="docs/videos/Setup-from-phone.mp4">Watch setup from the phone (44 s)</a></p>
+<p align="center"><b><a href="https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.73-beta.6.3">Download Android Beta 6.3</a></b> · <a href="docs/videos/Setup-from-phone.mp4">Watch setup from the phone (44 s)</a></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Companion-0.4.73%20build%20169-7d987d" alt="Companion version 0.4.73 build 169">
   <img src="https://img.shields.io/badge/Android-8.0%2B-454a4d" alt="Android 8.0 or later">
+  <img src="https://img.shields.io/badge/iPhone%20%26%20iPad-15%2B-454a4d" alt="iOS and iPadOS 15 or later">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MPL--2.0-454a4d" alt="Mozilla Public License 2.0"></a>
   <img src="https://img.shields.io/badge/status-Beta%206.3-7d987d" alt="Beta 6.3">
 </p>
 
-**Meraki Companion** is an independent Android app for Meraki espresso owners. Follow an extraction as it happens, replay and compare your shots, and keep the recipe and tasting notes together so you can dial in your next cup.
+**Meraki Companion** is an independent app for Meraki espresso owners on Android, iPhone, and iPad. Follow an extraction as it happens, replay and compare your shots, and keep the recipe and tasting notes together so you can dial in your next cup.
 
 > [!CAUTION]
 > **Installing Companion on your machine is at your own risk.** It changes how the Meraki display starts. If something goes wrong, the display may not start, and in the worst case the machine may not work until it is repaired ("bricked"). It may affect your warranty or service. Companion is not made, approved or supported by MerakiTech. Read [Before you install](#before-you-install) first.
 
-## Beta 6.3: set up from your phone
+## iPhone and iPad (beta)
+
+[Download iOS Beta 0.5.33 (build 84)](https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/ios-v0.5.33-beta) · [Install and refresh the unsigned IPA](ios/INSTALL.md) · [iPhone and iPad features](docs/FEATURES.md#iphone-and-ipad-beta-0533)
+
+Requires iOS or iPadOS 15 or newer. Use **Care → Machine setup** to install, pair, or remove Companion on a supported Meraki. The iOS beta uses the same machine software as Android Beta 6.3.
+
+<a id="beta-63-set-up-from-your-phone"></a>
+
+## Android Beta 6.3: set up from your phone
 
 [Download Beta 6.3 (build 169)](https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.73-beta.6.3)
 
@@ -88,6 +97,8 @@ For owner test results and known limitations, see the **[Beta Test Kit guide](BE
 
 ## Contents
 
+- [iPhone and iPad beta](#iphone-and-ipad-beta)
+
 - [Beta 6.3](#beta-63-set-up-from-your-phone)
 - [Before you install](#before-you-install)
 - [Beta Test Kit](#beta-test-kit)
@@ -106,6 +117,8 @@ For owner test results and known limitations, see the **[Beta Test Kit guide](BE
 
 ## Features
 
+The tables, screenshots, and menus below describe Android Beta 6.3. For iPhone and iPad, see the [iOS feature reference](docs/FEATURES.md#iphone-and-ipad-beta-0533).
+
 | Area | What you can do |
 | --- | --- |
 | **Live recording** | Follow grind and brew weight, elapsed time, and calculated cup flow. Save the shot and final yield. |
@@ -121,7 +134,7 @@ See the [full feature reference](docs/FEATURES.md) for details, optional integra
 | To do this | You need |
 | --- | --- |
 | **Build the preview** | Android Studio, Android SDK Platform 35, and a JDK 21 Gradle runtime. See the [build instructions](android/README.md#build). |
-| **Run the app** | **Android 8.0 or newer.** Android refuses to install it on older versions. An emulator works for offline features. |
+| **Run the app** | Android 8.0 or newer for Beta 6.3. iOS or iPadOS 15 or newer for [iOS Beta 0.5.33](ios/INSTALL.md). |
 | **Set up the machine** | A 120 V or 220–240 V Meraki with display 1.1.1-70 and controller 5.1.4, on the same home Wi-Fi as the phone. |
 | **Record live** | Companion set up on the machine (from the app), and the phone and machine on the same home Wi-Fi. |
 | **Apply recipe settings** | A paired machine with the corresponding settings service enabled. |
@@ -229,7 +242,7 @@ Companion is maintained by Rotary Pumpers with development and testing assistanc
 
 Start with the [Android build and test notes](android/README.md) and the [changelog](CHANGELOG.md). The owner-tested Pixel build preserved the existing journal, recipes, bags, and measured grind totals during an update, and recorded a new espresso shot. The test notes include emulator checks and optional integration results.
 
-For a GitHub issue, include the Companion version, Android version, and what you expected to happen. For a live-connection issue, include the machine model and firmware versions if known. Keep pairing credentials and private journal data out of reports.
+For a GitHub issue, include the Companion version, platform (Android, iPhone, or iPad), OS version, and what you expected to happen. For a live-connection issue, include the machine model and firmware versions if known. Keep pairing credentials and private journal data out of reports.
 
 ## Credits
 
@@ -246,7 +259,7 @@ Companion’s original source is licensed under the [Mozilla Public License 2.0]
 > [!WARNING]
 > **Read this before connecting Companion to an espresso machine.** Companion is experimental community software. Installing it changes how your machine's display starts, and a failed install can leave the machine unusable until it is repaired. It can also apply supported recipe settings. Keep the machine’s own controls available and check its settings before brewing. See [Before you install](#before-you-install).
 
-- **Know what this preview includes.** The repository contains the Android source and build instructions. The app installs and removes Companion's service on the machine itself. The shot journal and recipe library work offline. Read [Before you install](#before-you-install) and [Machine setup and recovery](#machine-setup-and-recovery) first.
+- **Know what this preview includes.** The repository contains the [Android](android/README.md) and [iOS](ios/INSTALL.md#build-the-source) source and build instructions. The app installs and removes Companion's service on the machine itself. The shot journal and recipe library work offline. Read [Before you install](#before-you-install) and [Machine setup and recovery](#machine-setup-and-recovery) first.
 - **Know what changes on the machine.** Companion’s optional machine integration adds a background service and makes a reversible startup change. It preserves the original Meraki display executable and MCU firmware. Applying a recipe can change supported settings on a paired machine. Verify the settings on the machine before using them.
 - **Respect heat, pressure, and electrical hazards.** Follow the manufacturer’s operating and service instructions. Keep the enclosure closed during ordinary setup and use. If a fault requires internal access, stop and contact a qualified technician.
 - **Prepare for data loss or recovery.** Export the journal and recipes you want to keep before changing builds. Keep any machine recovery backup private and available before attempting machine-side changes. Incompatible software, interrupted installs or updates, power cuts, or storage failure can leave the machine unusable until it is repaired. Recovery and data preservation are not guaranteed.

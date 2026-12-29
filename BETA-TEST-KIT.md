@@ -1,4 +1,4 @@
-# Meraki Companion Beta Test Kit
+# Meraki Companion Android Beta Test Kit
 
 **Beta 6.3, build 169** for Meraki display 1.1.1-70. [Download build 169](https://github.com/RotaryPumpers/Meraki-Companion/releases/tag/v0.4.73-beta.6.3).
 
@@ -6,6 +6,8 @@
 > Installing Companion on your machine is at your own risk. It can leave the machine unusable until it is repaired. Read [Before you install](README.md#before-you-install).
 
 The Meraki display has an open service port with no password. Put the machine on a separate guest or IoT Wi-Fi network if your router supports it.
+
+For iPhone and iPad, use the [iOS beta install guide](ios/INSTALL.md).
 
 ## Who it's for
 - An Android phone with **Android 8.0 or newer**

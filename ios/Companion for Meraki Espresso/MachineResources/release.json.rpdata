@@ -1,0 +1,56 @@
+{
+  "schema": 2,
+  "release": "beta-0.3.0",
+  "display_sha256s": [
+    "434068e7deb042ec6d6b98d004ce83f8dc2a1a178c4df927335c662369346281"
+  ],
+  "profile": "us-110",
+  "mcu": "5.1.4",
+  "files": [
+    {
+      "name": "rp-secure-link-armv7",
+      "sha256": "d0f0fe975a159f52167f3f62650ee98761327fecdb6abdbf0c675ec8db040f5a",
+      "size": 6684796
+    },
+    {
+      "name": "rp-capture-armv7",
+      "sha256": "78cff842c85a653fd174918bc43544a385792205f59373eb61760d7b6dd1b2fa",
+      "size": 70532
+    },
+    {
+      "name": "rp-settings-service-059-armv7",
+      "sha256": "d0ebf81f046f08796ba09812aea1219ea2787da140fc6fa27074baa052dcabba",
+      "size": 6553724
+    },
+    {
+      "name": "rp-temperature-control-armv7",
+      "sha256": "e14833fa659e911fbf99365cbe00a21298d024494275e2df26fbadded8736dff",
+      "size": 105540
+    },
+    {
+      "name": "rp-yield-control-021-armv7",
+      "sha256": "d3275bad503935bdae2382b746150d21f855aa901ccaef85b910566e1fe30bca",
+      "size": 94972
+    },
+    {
+      "name": "rp-dose-control-032-armv7",
+      "sha256": "75e052aec4667548c795bd7a0ca8969e42313764c2443f9a92d09bd08e2bc470",
+      "size": 99796
+    },
+    {
+      "name": "rp-home-control-041-armv7",
+      "sha256": "bed85cb998f436b745f337d30c3d06a8df704fbd598789844718e17051018b51",
+      "size": 93148
+    },
+    {
+      "name": "rp-preinfusion-control-030-armv7",
+      "sha256": "e6d696eccb00a4cf094c0af32022a386b87b6722c94dd09eced9f6bf2c05e4fd",
+      "size": 91848
+    },
+    {
+      "name": "rp-maintenance-armv7",
+      "sha256": "bddc321a1063fc7eb110b3dbbe3ba5e84a8351fa88a4b12f14204d5460387bd4",
+      "size": 7733372
+    }
+  ]
+}

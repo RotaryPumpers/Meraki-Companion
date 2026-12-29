@@ -13,9 +13,9 @@
 ## Checks run
 
 - [ ] Tests
-- [ ] Lint
-- [ ] Kit and APK checksums
-- [ ] Phone checks, including the version shown under **gear › Help & updates**
-- [ ] Verify the ZIP from **gear › Help & updates › Send to support** and the paths **Back up everything**, **Restore from backup** and **Shots › Share shots…**.
+- [ ] Lint or build checks for the affected platform
+- [ ] Release asset checksums for the affected platform
+- [ ] Device checks and app version under Android **Help & updates** or iPhone and iPad **Care**
+- [ ] Backup, restore, and diagnostic export checks for the affected platform
 
 <!-- Record results and any outstanding checks here. -->

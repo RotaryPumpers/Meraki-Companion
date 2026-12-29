@@ -1,5 +1,13 @@
 # Meraki Companion changelog
 
+## iPhone and iPad Beta 0.5.33 · build 84 · December 2026
+
+- First public beta for iPhone and iPad. Requires iOS or iPadOS 15 or newer.
+- Install, remove, and pair Companion from the app. Uses the same machine software as Android Beta 6.3.
+- Live readings and shot recording, recipe and bean library, verified recipe Apply for brew temperature, dose, and yield, and Care history with reminders.
+- Optional roast and bag-opened dates on recipes and beans. Record shows the selected recipe’s roast age. JSON exports include the type and date in the filename.
+- [Install and refresh the unsigned IPA](ios/INSTALL.md).
+
 ## Beta 6.3 · build 169 · December 2026
 
 - Your Year to Date: a story-style recap of your shots, with your persona, shot signature and a shareable card. In Tools, and on Shots during December and January.
